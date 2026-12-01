@@ -4,3 +4,8 @@ node_modules/
 work/
 coverage/
 .DS_Store
+
+# Pastas locais (nunca commitar)
+Claude/
+Modelo/
+swagger-output.json

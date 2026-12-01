@@ -5,13 +5,18 @@ API REST para a plataforma multiplayer de Blackjack da atividade de Fullstack 2.
 ## Requisitos e início
 
 - Node.js 20 ou superior
-- MySQL local (quando começarmos a persistir dados)
+- XAMPP (MySQL/MariaDB) com usuário `root` sem senha, ou MySQL 8
+
+1. No XAMPP, clique em **Start** no módulo **MySQL**.
+2. No MySQL Workbench, crie uma conexão `localhost`, porta `3306`, usuário `root`, sem senha. Abra `database/sql-fipp21.sql` (*File → Open SQL Script*) e execute (ícone do raio). O script cria o banco `fipp21` e todas as tabelas. Também funciona pelo phpMyAdmin → Importar.
+3. Inicie o backend:
 
 ```powershell
-Copy-Item .env.example .env
 npm install
-npm run dev
+npm start
 ```
+
+Não é preciso `.env`: os valores padrão já são os do XAMPP (`localhost:3306`, `root`, sem senha, banco `fipp21`). Para usar outra conexão, copie `.env.example` para `.env` e ajuste. Exemplo: se o MySQL do XAMPP estiver na porta 3307, basta um `.env` com `DB_PORT=3307`.
 
 O backend inicia em `http://localhost:5000`. A documentação Swagger fica em `/docs`.
 
@@ -25,5 +30,7 @@ O backend inicia em `http://localhost:5000`. A documentação Swagger fica em `/
 
 ## Banco
 
-O SQL fornecido está em `database/sql-fipp21.sql`. A classe `database/database.js` lê a conexão do `.env`; não há credenciais de banco fixas no código. O middleware JWT já está preparado no padrão do projeto de referência, mas ainda não foi aplicado a rotas porque o fluxo de cadastro/login será implementado na próxima etapa. Persistência de salas e rodadas e regras completas do dealer também ficam para as próximas etapas.
+O SQL fornecido está em `database/sql-fipp21.sql`, ajustado para importar tanto no XAMPP (MariaDB) quanto no MySQL 8. Quem já tinha o banco criado com o script original aplica `database/migracoes/001-tur-status-parou-empatou.sql`. A classe `database/database.js` lê a conexão do `.env`, usa um pool único e oferece `Database.transacao(...)` para operações em várias tabelas; não há credenciais fixas no código.
+
+Única alteração no modelo: `tb_turno.tur_status` recebeu os valores `'Parou'` (jogador parou/stand) e `'Empatou'` (push), que as regras do jogo exigem e o ENUM original não tinha (`migracoes/001-tur-status-parou-empatou.sql`). O middleware JWT já está preparado no padrão do projeto de referência, mas ainda não foi aplicado a rotas porque o fluxo de cadastro/login será implementado na próxima etapa. Persistência de salas e rodadas e regras completas do dealer também ficam para as próximas etapas.
 

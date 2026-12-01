@@ -1,16 +1,16 @@
 import jwt from 'jsonwebtoken';
 
+// Segredo padrão para rodar sem .env (ex.: computador da apresentação). Em produção, defina JWT_SECRET.
+const SEGREDO_PADRAO = 'fipp21-segredo-local';
+
 export default class AutenticacaoMiddleware {
   #segredo;
 
   constructor() {
-    this.#segredo = process.env.JWT_SECRET;
+    this.#segredo = process.env.JWT_SECRET || SEGREDO_PADRAO;
   }
 
   gerarJWT(id, nome, email) {
-    if (!this.#segredo || this.#segredo === 'troque-por-uma-chave-local') {
-      throw new Error('Configure JWT_SECRET no arquivo .env antes de gerar tokens.');
-    }
     return jwt.sign({ id, nome, email }, this.#segredo, { expiresIn: '8h' });
   }
 
