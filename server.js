@@ -9,6 +9,7 @@ import jogoRouter from './routes/jogoRouter.js';
 import homeRouter from './routes/homeRouter.js';
 import usuarioRouter from './routes/usuarioRouter.js';
 import loginRouter from './routes/loginRouter.js';
+import salaRouter from './routes/salaRouter.js';
 import configurarSockets from './sockets/socket.js';
 import swaggerUi from 'swagger-ui-express';
 
@@ -39,6 +40,7 @@ app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerOutput));
 app.use('/', homeRouter);
 app.use('/usuario', usuarioRouter);
 app.use('/login', loginRouter);
+app.use('/sala', salaRouter);
 app.use('/jogo', jogoRouter);
 
 // Erros não tratados nas rotas (ex.: JSON mal formado no corpo) sempre respondem no formato { msg }.

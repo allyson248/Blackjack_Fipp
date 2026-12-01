@@ -37,7 +37,7 @@ Next 16 + React 19, template SB Admin 2 (Bootstrap + FontAwesome), no mesmo padr
 - `proxy.js` é o middleware de navegação. Sem o cookie de login, `/salas` e `/sala/*` redirecionam para `/login`; já logado, `/login` e `/cadastro` vão para `/salas`.
 - `app/context/userContext.jsx` (Context API) guarda o usuário logado, carregado de `/login/cookie`, e oferece `logout()`.
 - `utils/apiClient.js` faz o fetch com `credentials: 'include'` e mostra os erros da API em toast.
-- Área pública: `/` (institucional), `/cadastro`, `/login`. Área restrita: `/salas` (layout com sidebar).
+- Área pública: `/` (institucional), `/cadastro`, `/login`. Área restrita: `/salas` (criar sala, entrar por código, minhas salas, sair) e `/sala/[id]` (dados da sala, jogadores, entrar e sair).
 
 ## Funcionalidades
 
@@ -49,6 +49,16 @@ Next 16 + React 19, template SB Admin 2 (Bootstrap + FontAwesome), no mesmo padr
 - `POST /login/logout` remove o cookie.
 
 As rotas protegidas usam `AutenticacaoMiddleware.validar`, que valida o JWT do cookie e carrega o usuário do banco em `req.usuario`.
+
+### Salas (área restrita)
+
+O código da sala é o próprio `sal_id` (o modelo não tem coluna de código).
+
+- `POST /sala` com `{ nome }` cria a sala. O criador já entra como participante com saldo 1000, na mesma transação.
+- `GET /sala` lista as salas do usuário: as que ele criou e as que participa ou já participou, com `jogadores` ativos e `estouNaSala`.
+- `GET /sala/:id` retorna os detalhes, os participantes ativos e `meuParticipante` (`null` se o usuário não está na sala).
+- `POST /sala/:id/entrar` entra pelo código (`12` ou `#12`). Responde 201 para uma nova participação e 200 se o usuário já estava na sala. Quem saiu e volta entra como novo participante, com saldo 1000. A linha da sala é bloqueada (`FOR UPDATE`) para evitar participações duplicadas.
+- `POST /sala/:id/sair` registra `par_dtsaida`.
 
 ### Utilitários
 

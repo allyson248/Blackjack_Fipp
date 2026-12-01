@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node swagger.js",
-    "dev": "nodemon --ignore swagger-output.json swagger.js",
+    "dev": "nodemon --ignore swagger-output.json --ignore client --ignore Modelo --ignore Claude swagger.js",
     "test": "node --test"
   },
   "type": "module",
