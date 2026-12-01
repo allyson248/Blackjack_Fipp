@@ -1,4 +1,4 @@
-import { Nunito } from "next/font/google";
+import { Bodoni_Moda, Nunito } from "next/font/google";
 import "../public/template/css/sb-admin-2.min.css";
 import "../public/template/css/fontawesome-free/css/all.min.css";
 import "./globals.css";
@@ -7,6 +7,8 @@ import { Toaster } from "react-hot-toast";
 import { UsuarioProvider } from "./context/userContext";
 
 const nunito = Nunito({ subsets: ["latin"] });
+// Fonte da "impressão" do feltro e dos números da mesa (como a impressão dourada de mesas de cassino)
+const bodoni = Bodoni_Moda({ subsets: ["latin"], weight: ["600", "700"], variable: "--fonte-mesa" });
 
 export const viewport = {
   themeColor: "#136f4b",
@@ -27,7 +29,7 @@ export default function RootLayout({ children }) {
         <script src="/template/js/bootstrap.bundle.min.js"></script>
         <script src="/template/js/sb-admin-2.min.js"></script>
       </head>
-      <body className={nunito.className} id="page-top">
+      <body className={`${nunito.className} ${bodoni.variable}`} id="page-top">
         <a href="#conteudo" className="pular-conteudo">Pular para o conteúdo</a>
         <Toaster position="top-right"></Toaster>
         <UsuarioProvider>

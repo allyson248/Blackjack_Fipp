@@ -91,9 +91,9 @@ export default function PaginaSala({ params }) {
 
             {
                 meuParticipante ?
-                <Mesa salaId={sala.id} usuarioId={usuario.id} />
+                <Mesa salaId={sala.id} usuarioId={usuario.id} titulo={`${sala.nome} (sala ${sala.codigo})`} />
                 :
-                <div className="mesa-feltro d-flex align-items-center justify-content-center">
+                <div className="mesa mesa-carregando">
                     <div className="text-center text-white">
                         <h2 className="h5 font-weight-bold mb-2">Você não está nesta sala</h2>
                         <p className="texto-suave">Há {sala.jogadores} jogador(es) na mesa. Entre para jogar a partir da próxima rodada, com 1000 fichas.</p>

@@ -49,7 +49,12 @@ Não é preciso `.env`: os valores padrão são os do XAMPP (`localhost:3306`, `
 **Área restrita:**
 
 - **Minhas salas** (`/salas`): criar sala, ver as salas que criou ou em que joga/jogou, entrar pelo código e sair.
-- **Mesa** (`/sala/[id]`): o jogo em tempo real, com dealer, jogadores, fichas, Pedir carta/Parar, saldos ao vivo e histórico. Para sair da sala é preciso confirmar.
+- **Mesa** (`/sala/[id]`): o jogo em tempo real numa mesa de cassino em meia-lua (feltro, trilho de couro, impressão dourada). Para sair da sala é preciso confirmar.
+  - **Maximizar mesa:** a mesa ocupa a janela inteira, só com a mesa e as ações; `Esc` volta ao normal.
+  - **Fichas:** cada clique **soma** o valor (50 + 50 = 100). Há "Tudo", "Limpar", e clicar na pilha tira a última ficha. As fichas voam até o círculo de aposta do jogador; os outros veem a pilha depois do "Apostar".
+  - **Cartas:** saem do baralho (shoe) fixo na mesa, viradas para baixo, deslizam até o lugar e viram, na ordem real da distribuição. A carta oculta do dealer vira na revelação.
+  - **Pagamento:** quem ganha recebe fichas vindas do dealer; as fichas de quem perde vão para a bandeja do dealer.
+  - Cada jogador tem um avatar com uma cor própria. As animações usam a Web Animations API (só `transform`/`opacity`) e respeitam `prefers-reduced-motion`.
 
 ### Como funciona uma rodada
 

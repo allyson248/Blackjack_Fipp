@@ -1,11 +1,11 @@
 // Textos e cores dos status de turno (tb_turno.tur_status).
 export const STATUS = {
-    Jogando: { texto: "Jogando", classe: "badge-light" },
-    Parou: { texto: "Parou", classe: "badge-info" },
-    Estourou: { texto: "Estourou", classe: "badge-danger" },
-    Ganhou: { texto: "Ganhou", classe: "badge-success" },
-    Perdeu: { texto: "Perdeu", classe: "badge-secondary" },
-    Empatou: { texto: "Empate", classe: "badge-warning" }
+    Jogando: { texto: "Jogando", classe: "selo-jogando" },
+    Parou: { texto: "Parou", classe: "selo-parou" },
+    Estourou: { texto: "Estourou", classe: "selo-estourou" },
+    Ganhou: { texto: "Ganhou", classe: "selo-ganhou" },
+    Perdeu: { texto: "Perdeu", classe: "selo-perdeu" },
+    Empatou: { texto: "Empate", classe: "selo-empate" }
 };
 
 export const fichas = (valor) => Number(valor ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
