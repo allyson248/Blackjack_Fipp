@@ -20,7 +20,18 @@ Não é preciso `.env`: os valores padrão já são os do XAMPP (`localhost:3306
 
 O backend inicia em `http://localhost:5000`. A documentação Swagger fica em `/docs`.
 
-## Funcionalidades iniciais
+## Funcionalidades
+
+### Autenticação
+
+- `POST /usuario` com `{ nome, email, senha }` registra o usuário. A senha é gravada com hash bcrypt, o e-mail é único, e a senha nunca volta nas respostas.
+- `POST /login` com `{ email, senha }` grava o JWT (8h) no cookie httpOnly `token-fipp21` e retorna `{ usuario }`.
+- `GET /login/cookie` retorna o usuário logado (protegida pelo middleware JWT).
+- `POST /login/logout` remove o cookie.
+
+As rotas protegidas usam `AutenticacaoMiddleware.validar`, que valida o JWT do cookie e carrega o usuário do banco em `req.usuario`.
+
+### Utilitários
 
 - `GET /health` — verifica a API.
 - `POST /jogo/baralho` — cria e embaralha um baralho pela Deck of Cards API.
@@ -32,5 +43,5 @@ O backend inicia em `http://localhost:5000`. A documentação Swagger fica em `/
 
 O SQL fornecido está em `database/sql-fipp21.sql`, ajustado para importar tanto no XAMPP (MariaDB) quanto no MySQL 8. Quem já tinha o banco criado com o script original aplica `database/migracoes/001-tur-status-parou-empatou.sql`. A classe `database/database.js` lê a conexão do `.env`, usa um pool único e oferece `Database.transacao(...)` para operações em várias tabelas; não há credenciais fixas no código.
 
-Única alteração no modelo: `tb_turno.tur_status` recebeu os valores `'Parou'` (jogador parou/stand) e `'Empatou'` (push), que as regras do jogo exigem e o ENUM original não tinha (`migracoes/001-tur-status-parou-empatou.sql`). O middleware JWT já está preparado no padrão do projeto de referência, mas ainda não foi aplicado a rotas porque o fluxo de cadastro/login será implementado na próxima etapa. Persistência de salas e rodadas e regras completas do dealer também ficam para as próximas etapas.
+Única alteração no modelo: `tb_turno.tur_status` recebeu os valores `'Parou'` (jogador parou/stand) e `'Empatou'` (push), que as regras do jogo exigem e o ENUM original não tinha (`migracoes/001-tur-status-parou-empatou.sql`). Persistência de salas e rodadas e regras completas do dealer também ficam para as próximas etapas.
 
