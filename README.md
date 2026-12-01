@@ -60,6 +60,14 @@ O código da sala é o próprio `sal_id` (o modelo não tem coluna de código).
 - `POST /sala/:id/entrar` entra pelo código (`12` ou `#12`). Responde 201 para uma nova participação e 200 se o usuário já estava na sala. Quem saiu e volta entra como novo participante, com saldo 1000. A linha da sala é bloqueada (`FOR UPDATE`) para evitar participações duplicadas.
 - `POST /sala/:id/sair` registra `par_dtsaida`.
 
+### Regras do 21 (`entities/regras21.js`, `entities/maoEntity.js`)
+
+Funções puras, sem banco nem API: pontuação com o Ás valendo 1 ou 11, blackjack natural, dealer (pede com 16 ou menos e para com 17 ou mais), validação de aposta (mínimo 10, inteira, até o saldo; só joga quem tem saldo > 10) e resolução com pagamento (1:1, push, 3:2 no natural, estouro). `car_valor` guarda os pontos da carta (Ás = 11).
+
+```powershell
+npm test   # 44 testes em tests/regras21.test.js
+```
+
 ### Utilitários
 
 - `GET /health` — verifica a API.

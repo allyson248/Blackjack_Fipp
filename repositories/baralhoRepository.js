@@ -20,7 +20,7 @@ export default class BaralhoRepository {
     return {
       codigo: dados.deck_id,
       restante: dados.remaining,
-      cartas: dados.cards.map((carta) => new CartaEntity(carta))
+      cartas: dados.cards.map((carta) => CartaEntity.fromApi(carta))
     };
   }
 }
