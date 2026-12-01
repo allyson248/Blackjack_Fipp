@@ -21,6 +21,7 @@ function lerCookie(cabecalho, nome) {
 // Servidor -> clientes da sala
 //   mesa:estado     estado completo da mesa (fase, prazo, jogadores, cartas, dealer, saldos)
 //   mesa:evento     { texto }    mensagens do que aconteceu (para o histórico da mesa)
+//   mesa:historico  [{ texto }]  últimos acontecimentos, enviado a quem acabou de entrar/reconectar
 //   erro            { msg }      só para quem tentou uma ação inválida
 export default function configurarSockets(io) {
   mesas.configurar(io);
@@ -67,6 +68,7 @@ export default function configurarSockets(io) {
         socket.data.salaId = id;
         mesas.conectar(id, usuario.id);
       }
+      socket.emit('mesa:historico', mesas.obter(id).historico);
       socket.emit('mesa:estado', await mesas.estado(id));
     }));
 

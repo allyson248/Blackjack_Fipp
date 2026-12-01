@@ -36,14 +36,17 @@ function conectar(jogador, salaId, estrategia) {
     jogador.socket = socket;
     socket.on('connect_error', reject);
     socket.on('mesa:evento', (e) => jogador.eventos.push(e.texto));
+    // Decide sobre o estado mais recente; depois de cada ação, decide de novo.
+    const decidir = () => {
+      const eu = jogador.estados.at(-1)?.jogadores.find((j) => j.usuarioId === jogador.id);
+      if (!estrategia || !eu?.daVez || jogador.agindo) return;
+      jogador.agindo = true;
+      const evento = estrategia(eu) ? 'turno:pedir' : 'turno:parar';
+      setTimeout(() => socket.emit(evento, () => { jogador.agindo = false; decidir(); }), 200);
+    };
     socket.on('mesa:estado', (estado) => {
       jogador.estados.push(estado);
-      const eu = estado.jogadores.find((j) => j.usuarioId === jogador.id);
-      if (estrategia && eu?.daVez && !jogador.agindo) {
-        jogador.agindo = true;
-        const evento = estrategia(eu) ? 'turno:pedir' : 'turno:parar';
-        setTimeout(() => socket.emit(evento, () => { jogador.agindo = false; }), 200);
-      }
+      decidir();
     });
     socket.on('connect', () => socket.emit('sala:entrar', { salaId }, (r) => (r.ok ? resolve() : reject(new Error(r.msg)))));
   });

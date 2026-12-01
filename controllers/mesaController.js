@@ -44,6 +44,7 @@ class Mesa {
   jogadores = [];        // participantes da rodada, na ordem de jogada
   dealer = null;         // { turno, mao, revelado }
   vez = -1;              // índice em jogadores de quem está jogando
+  historico = [];        // últimos acontecimentos (enviados a quem entra ou recarrega a página)
 
   #ctrl;
   #timer = null;
@@ -600,7 +601,11 @@ class MesaController {
   }
 
   evento(salaId, texto) {
-    this.#io?.to(this.nomeSala(salaId)).emit('mesa:evento', { texto, momento: Date.now() });
+    const evento = { texto, momento: Date.now() };
+    const mesa = this.obter(salaId);
+    mesa.historico.push(evento);
+    if (mesa.historico.length > 30) mesa.historico.shift();
+    this.#io?.to(this.nomeSala(salaId)).emit('mesa:evento', evento);
   }
 
   // Na inicialização do servidor: rodadas que ficaram abertas (servidor caiu no meio)

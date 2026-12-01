@@ -43,6 +43,9 @@ export default function Mesa({ salaId, usuarioId }) {
         socket.on("mesa:evento", (evento) => {
             setEventos((lista) => [{ ...evento, id: `${evento.momento}-${Math.random()}` }, ...lista].slice(0, 40));
         });
+        socket.on("mesa:historico", (lista) => {
+            setEventos(lista.map((e, i) => ({ ...e, id: `h-${e.momento}-${i}` })).reverse());
+        });
         socket.on("erro", ({ msg }) => toast.error(msg));
 
         return () => socket.disconnect();

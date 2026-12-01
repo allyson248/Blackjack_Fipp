@@ -16,7 +16,12 @@ export default function PainelAcoes({ estado, eu, meuJogador, enviando, onAposta
     // Fase de apostas (ou mesa aguardando a primeira aposta)
     if (fase === "aguardando" || fase === "apostas") {
         if (!eu.podeJogar) {
-            return <div className="painel-acoes painel-info"><i className="fas fa-ban mr-2"></i>Seu saldo ({fichas(eu.saldo)}) não é suficiente para jogar: é preciso ter mais de 10 fichas.</div>;
+            return (
+                <div className="painel-acoes painel-info">
+                    <i className="fas fa-ban mr-2"></i>Seu saldo ({fichas(eu.saldo)}) não é suficiente: é preciso ter mais de 10 fichas para jogar.
+                    <span className="ml-1 text-white-50">Saia da sala e entre de novo para recomeçar com 1000 fichas.</span>
+                </div>
+            );
         }
         if (eu.aposta != null) {
             return (

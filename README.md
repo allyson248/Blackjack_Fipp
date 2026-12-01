@@ -102,9 +102,20 @@ Quem entra durante uma rodada joga só a partir da próxima. A carta oculta do d
 
 Os tempos podem ser ajustados no `.env` (`TEMPO_APOSTAS_MS`, `TEMPO_VEZ_MS`, `TEMPO_RESULTADO_MS`, `TEMPO_CARTA_DEALER_MS`). `GET /sala/:id/estado` devolve o mesmo estado pela API REST.
 
+**Situações especiais tratadas:**
+
+- **Entrou com a rodada em andamento:** acompanha a mesa e joga a partir da próxima rodada.
+- **Saiu da sala no meio da rodada:** a mão fica como `Parou`, a vez passa, e a aposta é resolvida normalmente contra o dealer.
+- **Fechou ou recarregou a página:** continua na sala. Ao voltar, recebe o estado atual e os últimos acontecimentos. Se era a vez dele, ainda pode jogar até o tempo acabar.
+- **Saldo de 10 ou menos:** não pode apostar e não trava a mesa, porque a fase de apostas não espera por ele. Para recomeçar com 1000 fichas, é só sair e entrar de novo na sala.
+- **Aposta durante a rodada** ou **ação fora da vez:** são recusadas pelo servidor.
+
 ```powershell
-npm run simular   # simula 3 jogadores pelo WebSocket e confere o banco (backend precisa estar rodando)
+npm run simular         # 3 jogadores numa rodada completa + conferência no banco (backend rodando)
+npm run simular:casos   # casos difíceis: estouro, entrar/sair no meio, saldo baixo, reconexão
 ```
+
+Para as simulações ficarem rápidas, rode o backend com tempos curtos: `TEMPO_APOSTAS_MS=4000 TEMPO_VEZ_MS=4000 TEMPO_RESULTADO_MS=1500 TEMPO_CARTA_DEALER_MS=100`.
 
 ### Utilitários
 
