@@ -49,7 +49,9 @@ function conectar(jogador, salaId) {
       const eu = jogador.estado?.jogadores.find((j) => j.usuarioId === jogador.id);
       if (!jogador.estrategia || jogador.pausado || !eu?.daVez || jogador.agindo) return;
       jogador.agindo = true;
-      const evento = jogador.estrategia(eu) ? 'turno:pedir' : 'turno:parar';
+      // a estratégia devolve true (pedir), false (parar) ou o nome da ação ('dobrar')
+      const decisao = jogador.estrategia(eu);
+      const evento = typeof decisao === 'string' ? `turno:${decisao}` : decisao ? 'turno:pedir' : 'turno:parar';
       setTimeout(() => socket.emit(evento, () => { jogador.agindo = false; decidir(); }), 150);
     };
     socket.on('mesa:estado', (estado) => {
@@ -140,6 +142,7 @@ try {
   const apostaSemSaldo = await emitir(carla, 'rodada:apostar', { valor: 10 });
   verificar(apostaSemSaldo.ok === false, `Carla não consegue apostar ("${apostaSemSaldo.msg}")`);
 
+  dani.estrategia = (eu) => (eu.podeDobrar ? 'dobrar' : false); // Dani dobra na primeira decisão
   await emitir(ana, 'rodada:apostar', { valor: 40 });
   const inicioAposta = Date.now();
   await emitir(dani, 'rodada:apostar', { valor: 25 });
@@ -168,6 +171,23 @@ try {
   console.log(`  dealer ${final2.dealer.pontuacao} (${final2.dealer.status}) | ` +
     final2.jogadores.map((j) => `${j.nome}: ${j.pontuacao} ${j.status} ${j.resultado.pagamento}`).join(' | '));
   verificar(final2.jogadores.length === 2, 'rodada 2 teve exatamente 2 jogadores (Ana e Dani)');
+
+  const daniFinal = meu(dani, final2);
+  if (daniFinal.blackjackNatural) {
+    console.log('  (Dani fez blackjack natural e não podia dobrar: teste de dobrar pulado nesta execução)');
+  } else {
+    verificar(daniFinal.dobrou === true && daniFinal.aposta === 50 && daniFinal.cartas.length === 3,
+      `Dani dobrou: aposta 25 -> ${daniFinal.aposta}, recebeu 1 carta (${daniFinal.cartas.length} cartas) e parou`);
+    const apostasDani = await db.ExecutaComando(
+      'select apo_valor from tb_aposta a inner join tb_participante p on p.par_id = a.par_id where a.rod_id = ? and p.usu_id = ?',
+      [final2.rodadaId, dani.id]);
+    verificar(apostasDani.length === 2 && apostasDani.every((a) => Number(a.apo_valor) === 25), 'tb_aposta: duas apostas de 25 da Dani (a original e a dobra)');
+    const [parDani] = await db.ExecutaComando('select par_saldo from tb_participante where sal_id = ? and usu_id = ? and par_dtsaida is null', [salaId, dani.id]);
+    verificar(Number(parDani.par_saldo) === 1000 - 50 + daniFinal.resultado.pagamento, `saldo da Dani ${parDani.par_saldo} = 1000 - 50 + ${daniFinal.resultado.pagamento}`);
+  }
+  const historico = await requisitar('GET', `/sala/${salaId}/rodadas`, null, ana.cookie);
+  verificar(historico.status === 200 && historico.corpo.length === 2 && historico.corpo[0].dealer && historico.corpo[0].jogadores.length === 2,
+    'GET /sala/:id/rodadas traz as 2 rodadas com dealer e jogadores');
 
   for (const j of [ana, bruno, carla, dani]) j.socket.close();
 } catch (erro) {

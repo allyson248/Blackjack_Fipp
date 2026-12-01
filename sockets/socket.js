@@ -2,6 +2,10 @@ import mesas, { ErroJogo } from '../controllers/mesaController.js';
 import AutenticacaoMiddleware, { NOME_COOKIE } from '../middlewares/autenticacaoMiddleware.js';
 import ParticipanteRepository from '../repositories/participanteRepository.js';
 
+// Reações rápidas permitidas na mesa (lista fechada: nada de texto livre).
+export const REACOES = ['👏', '😮', '😂', '😬', '🔥', '🍀'];
+const INTERVALO_REACAO_MS = 1000;
+
 function lerCookie(cabecalho, nome) {
   for (const parte of String(cabecalho ?? '').split(';')) {
     const [chave, ...valor] = parte.trim().split('=');
@@ -17,11 +21,14 @@ function lerCookie(cabecalho, nome) {
 //   rodada:apostar  { valor }    aposta na fase de apostas (ou abre a fase, se a mesa está aguardando)
 //   turno:pedir                  pede carta (Hit) na sua vez
 //   turno:parar                  para (Stand) na sua vez
+//   turno:dobrar                 dobra a aposta, recebe 1 carta e para (regra extra)
+//   mesa:reagir     { emoji }    reação rápida (um dos REACOES), no máximo 1 por segundo
 //
 // Servidor -> clientes da sala
 //   mesa:estado     estado completo da mesa (fase, prazo, jogadores, cartas, dealer, saldos)
 //   mesa:evento     { texto }    mensagens do que aconteceu (para o histórico da mesa)
 //   mesa:historico  [{ texto }]  últimos acontecimentos, enviado a quem acabou de entrar/reconectar
+//   mesa:reacao     { usuarioId, emoji }  reação de um jogador
 //   erro            { msg }      só para quem tentou uma ação inválida
 export default function configurarSockets(io) {
   mesas.configurar(io);
@@ -80,6 +87,18 @@ export default function configurarSockets(io) {
 
     socket.on('turno:parar', tratar(() =>
       mesas.acao(socket.data.salaId, (mesa) => mesa.parar(usuario.id))));
+
+    socket.on('turno:dobrar', tratar(() =>
+      mesas.acao(socket.data.salaId, (mesa) => mesa.dobrar(usuario.id))));
+
+    socket.on('mesa:reagir', tratar(({ emoji }) => {
+      if (!socket.data.salaId) throw new ErroJogo('Entre em uma sala primeiro.');
+      if (!REACOES.includes(emoji)) throw new ErroJogo('Reação inválida.');
+      const agora = Date.now();
+      if (agora - (socket.data.ultimaReacao ?? 0) < INTERVALO_REACAO_MS) return;
+      socket.data.ultimaReacao = agora;
+      io.to(mesas.nomeSala(socket.data.salaId)).emit('mesa:reacao', { usuarioId: usuario.id, emoji, id: `${usuario.id}-${agora}` });
+    }));
 
     socket.on('disconnect', () => {
       if (socket.data.salaId) mesas.desconectar(socket.data.salaId, usuario.id);

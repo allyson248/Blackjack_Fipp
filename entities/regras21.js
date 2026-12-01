@@ -29,6 +29,12 @@ export function validarAposta(valor, saldo) {
   return null;
 }
 
+// Dobrar (regra extra, fora do enunciado): só na primeira decisão (2 cartas, sem blackjack natural)
+// e com saldo para cobrir uma segunda aposta igual à primeira. O jogador recebe exatamente 1 carta e para.
+export function podeDobrar(mao, aposta, saldo) {
+  return mao.cartas.length === 2 && !mao.blackjackNatural && Number(saldo) >= Number(aposta);
+}
+
 // Dealer pede carta com 16 ou menos e para com 17 ou mais (inclusive 17 com Ás valendo 11).
 export function dealerDevePedir(maoDealer) {
   return maoDealer.pontuacao < DEALER_PARA_EM;

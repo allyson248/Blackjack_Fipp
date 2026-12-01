@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import CartaEntity, { pontosDoValorApi } from '../entities/cartaEntity.js';
 import MaoEntity from '../entities/maoEntity.js';
-import { dealerDevePedir, podeJogar, resolverMao, STATUS, validarAposta } from '../entities/regras21.js';
+import { dealerDevePedir, podeDobrar, podeJogar, resolverMao, STATUS, validarAposta } from '../entities/regras21.js';
 
 // Cria cartas a partir dos valores da Deck of Cards API: carta('ACE'), carta('7'), carta('KING', 'N') ...
 const carta = (valor, visivel = 'S') => new CartaEntity(0, null, null, null, visivel, pontosDoValorApi(valor), null);
@@ -139,4 +139,15 @@ describe('Saldo e apostas', () => {
   it('aposta maior que o saldo', () => assert.match(validarAposta(500, 100), /saldo/));
   it('aposta não inteira', () => assert.match(validarAposta(12.5, 100), /inteiro/));
   it('saldo de 10 não pode apostar', () => assert.match(validarAposta(10, 10), /maior que 10/));
+});
+
+describe('Dobrar (regra extra)', () => {
+  it('pode dobrar com 2 cartas e saldo suficiente', () => assert.equal(podeDobrar(mao('5', '6'), 50, 950), true));
+  it('saldo igual à aposta ainda permite dobrar', () => assert.equal(podeDobrar(mao('5', '6'), 50, 50), true));
+  it('não pode dobrar sem saldo para a segunda aposta', () => assert.equal(podeDobrar(mao('5', '6'), 50, 49), false));
+  it('não pode dobrar depois de pedir carta', () => assert.equal(podeDobrar(mao('2', '3', '4'), 50, 950), false));
+  it('não pode dobrar com blackjack natural', () => assert.equal(podeDobrar(mao('ACE', 'KING'), 50, 950), false));
+  it('aposta dobrada vence 1:1 sobre o valor dobrado', () => {
+    assert.deepEqual(resolverMao(mao('5', '6', '10'), mao('10', '8'), 100), { status: STATUS.GANHOU, pagamento: 200 });
+  });
 });

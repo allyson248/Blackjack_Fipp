@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useContext, useEffect, useRef } from "react";
 import UsuarioContext from "../context/userContext";
+import Avatar from "../components/mesa/avatar";
 
 // Layout da área restrita (/salas, /sala/[id]). O proxy.js já barra quem não tem o cookie;
 // aqui tratamos o cookie que existe mas não é mais válido (expirado ou usuário removido).
@@ -24,18 +25,17 @@ export default function LayoutRestrito({ children }) {
 
     if (carregando || !usuario) {
         return (
-            <div className="bg-mesa d-flex align-items-center justify-content-center" style={{ minHeight: "100vh" }}>
-                <i className="fas fa-spinner fa-spin fa-2x text-white" aria-hidden="true"></i>
+            <div className="salao d-flex align-items-center justify-content-center" style={{ minHeight: "100vh" }}>
+                <i className="fas fa-spinner fa-spin fa-2x text-dourado" aria-hidden="true"></i>
             </div>
         );
     }
 
     return (
         <div id="wrapper">
-            <ul className="navbar-nav bg-mesa sidebar sidebar-dark accordion" id="accordionSidebar">
+            <ul className="navbar-nav sidebar sidebar-dark sidebar-couro accordion" id="accordionSidebar">
                 <Link className="sidebar-brand d-flex align-items-center justify-content-center" href="/salas">
-                    <div className="sidebar-brand-icon"><i className="fas fa-gem text-dourado" aria-hidden="true"></i></div>
-                    <div className="sidebar-brand-text mx-3">FIPP<sup className="text-dourado">21</sup></div>
+                    <span className="marca">FIPP<span>21</span></span>
                 </Link>
 
                 <hr className="sidebar-divider my-0" />
@@ -59,16 +59,15 @@ export default function LayoutRestrito({ children }) {
 
             <div id="content-wrapper" className="d-flex flex-column">
                 <div id="content">
-                    <nav className="navbar navbar-expand navbar-light bg-white topbar mb-4 static-top shadow">
+                    <nav className="navbar navbar-expand navbar-light topbar topbar-salao mb-4 static-top">
                         <ul className="navbar-nav ml-auto align-items-center">
-                            <li className="nav-item mr-3">
-                                <span className="text-gray-700">
-                                    <i className="fas fa-user-circle mr-1 text-success" aria-hidden="true"></i>{usuario.nome}
-                                </span>
+                            <li className="nav-item mr-3 d-flex align-items-center">
+                                <Avatar id={usuario.id} titulo={usuario.nome} />
+                                <span className="topbar-nome">{usuario.nome}</span>
                             </li>
                             <div className="topbar-divider d-none d-sm-block"></div>
                             <li className="nav-item">
-                                <button className="btn btn-sm btn-outline-secondary" onClick={sair}>
+                                <button className="botao-salao botao-salao-secundario botao-salao-pequeno" onClick={sair}>
                                     <i className="fas fa-sign-out-alt mr-1" aria-hidden="true"></i> Sair
                                 </button>
                             </li>

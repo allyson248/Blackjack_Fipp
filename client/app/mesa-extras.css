@@ -1,0 +1,200 @@
+/* ==========================================================================
+   Mesa: lugares no arco, ações no lugar do jogador, reações, placar, urgência
+   ========================================================================== */
+
+/* lugar vazio no arco (mantém o 1º jogador no centro) */
+.assento-livre { visibility: hidden; }
+
+/* ---------- Ações da minha vez, no meu lugar da mesa ---------- */
+.assento { position: relative; }
+.acoes-no-lugar {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  gap: 10px;
+  /* fica reto mesmo com o lugar girado no arco */
+  transform: translateX(-50%) rotate(calc(var(--arco-r, 0deg) * -1));
+  animation: acoes-entram 220ms var(--ease-out) both;
+}
+@keyframes acoes-entram {
+  from { opacity: 0; transform: translateX(-50%) translateY(8px) rotate(calc(var(--arco-r, 0deg) * -1)); }
+}
+.acao-lugar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 150px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  text-align: left;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  transition: transform 160ms var(--ease-out), filter 160ms ease;
+}
+.acao-lugar:disabled { opacity: 0.5; cursor: not-allowed; }
+.acao-lugar:active:not(:disabled) { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .acao-lugar:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-2px); }
+}
+.acao-lugar:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.acao-icone {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-family: var(--fonte-mesa), Georgia, serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.18);
+}
+.acao-texto { display: flex; flex-direction: column; line-height: 1.15; }
+.acao-texto strong { font-size: 1.02rem; }
+.acao-texto small { font-size: 0.74rem; opacity: 0.9; }
+/* cada ação com uma cor própria: pedir = dourado, dobrar = azul, parar = marfim */
+.acao-pedir { color: #1b1206; background: linear-gradient(#f2d27c, #c99b3c); border-color: #a77d2a; }
+.acao-dobrar { color: #fff; background: linear-gradient(#2f74c4, #1f4f8f); border-color: #6fa4e8; }
+.acao-parar { color: #2b1a10; background: linear-gradient(#fbf6ea, #e6dcc6); border-color: #b9a37a; }
+
+/* ---------- Reações ---------- */
+.reacoes { display: flex; gap: 4px; }
+.botao-reacao {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.1rem;
+  line-height: 1;
+  border: 1px solid rgba(217, 180, 90, 0.55);
+  background: #fff;
+  transition: transform 160ms var(--ease-out);
+}
+.mesa-imersiva .botao-reacao { background: rgba(255, 255, 255, 0.08); }
+.botao-reacao:active { transform: scale(0.9); }
+@media (hover: hover) and (pointer: fine) {
+  .botao-reacao:hover { transform: translateY(-2px); }
+}
+.avatar-ancora { position: relative; display: inline-flex; }
+.balao-reacao {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  z-index: 7;
+  font-size: 1.7rem;
+  pointer-events: none;
+  animation: reacao-sobe 2.4s var(--ease-out) forwards;
+}
+@keyframes reacao-sobe {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(0.9); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  75% { opacity: 1; transform: translate(-50%, -18px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -30px) scale(1); }
+}
+
+/* ---------- Urgência (últimos segundos) ---------- */
+.texto-alerta { color: #ffb3a8; }
+.bandeja-urgente { box-shadow: inset 0 0 0 2px rgba(232, 115, 95, 0.75), 0 8px 20px rgba(0, 0, 0, 0.2); }
+.bandeja-urgente .bandeja-valor { color: #ffb3a8; }
+
+/* atalhos de teclado */
+.tecla {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-family: inherit;
+  color: inherit;
+  background: rgba(0, 0, 0, 0.18);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  vertical-align: 1px;
+}
+
+.selo-dobrou { background: #1f4f8f; border-color: #6fa4e8; }
+
+/* ---------- Painel lateral: abas, placar, rodadas ---------- */
+.abas { display: flex; gap: 4px; margin-bottom: 10px; padding: 3px; border-radius: 10px; background: rgba(58, 34, 22, 0.08); }
+.aba {
+  flex: 1;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--couro);
+  background: transparent;
+}
+.aba-ativa { color: #fff; background: var(--couro); }
+.mesa-gaveta .abas { background: rgba(255, 255, 255, 0.06); }
+.mesa-gaveta .aba { color: var(--marfim); }
+.mesa-gaveta .aba-ativa { color: #1b1206; background: var(--latao); }
+
+.placar li { align-items: center; justify-content: flex-start; }
+.placar .avatar { width: 26px; height: 26px; box-shadow: 0 0 0 1px var(--latao); }
+.placar .avatar svg { width: 21px; height: 21px; }
+.placar-posicao { width: 26px; color: #8a6a2f; font-weight: 800; }
+.placar-nome { flex: 1; }
+.placar-saldo { font-weight: 800; }
+.placar li:first-child .placar-posicao { color: #b8860b; }
+.placar-eu { font-weight: 700; }
+
+.rodadas .rodada { display: block; }
+.rodada-cabecalho { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.82rem; }
+.rodada-numero { font-weight: 800; }
+.rodada-jogador {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px auto 44px;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  padding: 2px 0;
+}
+.rodada-jogador .selo { color: #fff; background-color: #6b6b6b; border-color: transparent; text-align: center; }
+.rodada-jogador .selo-ganhou { background: #1e7a46; }
+.rodada-jogador .selo-estourou { background: #a3241b; }
+.rodada-jogador .selo-empate { background: #8a6a2f; color: #fff; }
+.rodada-aposta { text-align: right; color: #6b6b6b; }
+.texto-vazio { color: #6b6b6b; }
+.mesa-gaveta .texto-vazio, .mesa-gaveta .rodada-aposta { color: rgba(243, 236, 220, 0.7); }
+
+/* ---------- Telas menores (celular e tablet) ---------- */
+@media (max-width: 991px) {
+  .bandeja { grid-template-columns: 1fr; justify-items: center; }
+  .bandeja-total { align-items: center; }
+  .bandeja-acoes { justify-content: center; }
+  .bandeja-fichas { flex-wrap: wrap; }
+  .assentos { flex-wrap: wrap; row-gap: 22px; }
+  .assento-livre { display: none; }
+  .assento { transform: none; }
+  /* no celular, as ações da vez ficam fixas na parte de baixo da tela, sempre à vista */
+  .acoes-no-lugar {
+    position: fixed;
+    top: auto;
+    bottom: 12px;
+    left: 50%;
+    z-index: 1200;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: calc(100vw - 24px);
+    transform: translateX(-50%);
+    animation: none;
+  }
+  .acao-lugar { min-width: 0; flex: 1 1 140px; }
+  .mesa-barra { flex-wrap: wrap; }
+  .reacoes { order: 3; width: 100%; justify-content: center; }
+  .mesa-barra-botoes { margin-left: 0; flex-wrap: wrap; }
+}
+@media (max-width: 575px) {
+  .mesa-barra-botoes .botao-pequeno { font-size: 0.78rem; padding: 4px 8px; }
+  .impressao-regra { font-size: 0.82rem; }
+  .placa-fase { font-size: 0.82rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acoes-no-lugar, .balao-reacao { animation: none; }
+  .acao-lugar:hover:not(:disabled), .botao-reacao:hover { transform: none; }
+}

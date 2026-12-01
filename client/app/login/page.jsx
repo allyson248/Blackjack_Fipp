@@ -59,7 +59,7 @@ export default function Login() {
                     <label htmlFor="login-senha">Senha</label>
                     <input ref={senha} id="login-senha" name="senha" type="password" className="form-control" autoComplete="current-password" />
                 </div>
-                <button type="submit" disabled={enviando} className="btn btn-success btn-block">
+                <button type="submit" disabled={enviando} className="botao-salao botao-salao-principal botao-salao-bloco">
                     {enviando ? <i className="fas fa-spinner fa-spin" aria-hidden="true"></i> : <><i className="fas fa-sign-in-alt mr-1" aria-hidden="true"></i> Entrar</>}
                 </button>
             </form>

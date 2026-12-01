@@ -1,5 +1,7 @@
 'use client'
+import { ApiClient } from "@/utils/apiClient";
 import { criarSocket, emitir } from "@/utils/socket";
+import { definirSomMudo, somMudo, tocar } from "@/utils/sons";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
@@ -11,17 +13,40 @@ import FaixaFase from "./faixaFase";
 import { Ficha } from "./fichas";
 import ImpressaoFeltro from "./impressaoFeltro";
 import PainelAcoes from "./painelAcoes";
+import PainelLateral from "./painelLateral";
 import { fichas, STATUS } from "./rotulos";
 import { voarFichas } from "./voo";
 
 const INTERVALO_DISTRIBUICAO = 200; // ms entre uma carta e outra na distribuição
 const CHAVE_IMERSIVA = "fipp21:mesa-imersiva";
+export const REACOES = ["👏", "😮", "😂", "😬", "🔥", "🍀"];
+const PASSO_ARCO_GRAUS = 13; // abertura do arco entre um lugar e o próximo
+const RAIO_ARCO = 520;       // px: raio do arco dos lugares
 
-// Posição de cada lugar no arco da mesa: os das pontas ficam mais altos e levemente girados para o centro.
-function estiloDoArco(i, n) {
-    if (n <= 1) return undefined;
-    const t = (i / (n - 1)) * 2 - 1; // -1 (esquerda) .. 1 (direita)
-    return { "--arco-y": `${-(t * t) * 44}px`, "--arco-r": `${t * 6}deg` };
+// Distribui os lugares no arco, de frente para o dealer. Cada jogador se vê no CENTRO da mesa
+// (assim os botões da vez ficam sempre no mesmo lugar da tela); os outros alternam à volta dele,
+// pela ordem de entrada, começando pela direita: direita, esquerda, direita...
+// Quem só está assistindo vê o 1º a entrar no centro.
+// Devolve as posições da esquerda para a direita, com "vazios" para manter o centro no centro.
+function montarArco(lugares) {
+    const porOrdem = [...lugares].sort((a, b) => a.ordem - b.ordem);
+    const eu = porOrdem.find((l) => l.souEu);
+    const ordenados = eu ? [eu, ...porOrdem.filter((l) => l !== eu)] : porOrdem;
+    const posicoes = ordenados.map((lugar, k) => ({ lugar, passo: k === 0 ? 0 : k % 2 === 1 ? (k + 1) / 2 : -(k / 2) }));
+    const maior = Math.max(0, ...posicoes.map((p) => Math.abs(p.passo)));
+    const porPasso = new Map(posicoes.map((p) => [p.passo, p.lugar]));
+    const resultado = [];
+    for (let passo = -maior; passo <= maior; passo++) {
+        const angulo = passo * PASSO_ARCO_GRAUS;
+        const rad = (angulo * Math.PI) / 180;
+        resultado.push({
+            passo,
+            lugar: porPasso.get(passo) ?? null,
+            // os das pontas sobem (acompanham a borda curva) e giram para ficar de frente para o dealer
+            estilo: { "--arco-y": `${-RAIO_ARCO * (1 - Math.cos(rad))}px`, "--arco-r": `${-angulo * 0.5}deg` }
+        });
+    }
+    return resultado;
 }
 
 // Mesa do jogo em tempo real. Todo o estado vem do servidor pelo WebSocket (evento mesa:estado);
@@ -35,6 +60,7 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
     const elementos = useRef({ aposta: new Map(), avatar: new Map() });
     const anteriorRef = useRef(null);
     const cartasConhecidas = useRef(null);
+    const acoesTeclado = useRef({});
 
     const [estado, setEstado] = useState(null);
     const [recebidoEm, setRecebidoEm] = useState(0);
@@ -45,7 +71,13 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
     const [ocultas, setOcultas] = useState(() => new Set());  // apostas de outros ainda "voando" até a mesa
     const [pagamentos, setPagamentos] = useState(() => new Map()); // participanteId -> 'pagando' | 'pago' | 'perdeu'
     const [imersiva, setImersiva] = useState(false);
-    const [historicoAberto, setHistoricoAberto] = useState(false);
+    const [painelAberto, setPainelAberto] = useState(false);
+    const [mudo, setMudo] = useState(false);
+    const [ultimaAposta, setUltimaAposta] = useState(null);
+    const [reacoes, setReacoes] = useState(() => new Map()); // usuarioId -> { emoji, id }
+    const [historicoRodadas, setHistoricoRodadas] = useState([]);
+
+    const chaveUltimaAposta = `fipp21:ultima-aposta:${salaId}`;
 
     // ---------------- WebSocket ----------------
     useEffect(() => {
@@ -72,20 +104,33 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
         socket.on("mesa:historico", (lista) => {
             setEventos(lista.map((e, i) => ({ ...e, id: `h-${e.momento}-${i}` })).reverse());
         });
+        socket.on("mesa:reacao", ({ usuarioId: autor, emoji, id }) => {
+            setReacoes((atual) => new Map(atual).set(autor, { emoji, id }));
+            setTimeout(() => setReacoes((atual) => {
+                if (atual.get(autor)?.id !== id) return atual;
+                const novo = new Map(atual);
+                novo.delete(autor);
+                return novo;
+            }), 2600);
+        });
         socket.on("erro", ({ msg }) => toast.error(msg));
 
         return () => socket.disconnect();
     }, [salaId]);
 
-    // ---------------- Modo imersivo (mesa ocupando a janela) ----------------
+    // ---------------- Preferências salvas no navegador ----------------
     useEffect(() => {
         setImersiva(localStorage.getItem(CHAVE_IMERSIVA) === "1");
-    }, []);
+        setMudo(somMudo());
+        const salva = Number(localStorage.getItem(chaveUltimaAposta));
+        if (salva > 0) setUltimaAposta(salva);
+    }, [salaId]);
 
+    // Modo imersivo: a mesa ocupa a janela; Esc volta.
     useEffect(() => {
         localStorage.setItem(CHAVE_IMERSIVA, imersiva ? "1" : "0");
         document.body.classList.toggle("com-mesa-imersiva", imersiva);
-        if (!imersiva) setHistoricoAberto(false);
+        if (!imersiva) setPainelAberto(false);
         const aoTeclar = (e) => { if (e.key === "Escape") setImersiva(false); };
         if (imersiva) window.addEventListener("keydown", aoTeclar);
         return () => {
@@ -93,6 +138,14 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
             document.body.classList.remove("com-mesa-imersiva");
         };
     }, [imersiva]);
+
+    // Histórico de rodadas (placar): carrega ao entrar e sempre que uma rodada termina.
+    const carregarRodadas = useCallback(async () => {
+        const lista = await ApiClient.get(`/sala/${salaId}/rodadas`);
+        if (lista) setHistoricoRodadas(lista);
+    }, [salaId]);
+    useEffect(() => { carregarRodadas(); }, [carregarRodadas]);
+    useEffect(() => { if (estado?.fase === "resultado") carregarRodadas(); }, [estado?.fase, estado?.rodadaId]);
 
     const registrar = useCallback((tipo, id, el) => {
         if (el) elementos.current[tipo].set(id, el);
@@ -132,7 +185,7 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
         cartasConhecidas.current = conhecidas;
     }, [estado]);
 
-    // ---------------- Fichas: apostas dos outros e pagamentos ----------------
+    // ---------------- Fichas e sons das mudanças de estado ----------------
     // useLayoutEffect: esconde a pilha e lança o voo antes do navegador pintar (sem "piscar").
     useLayoutEffect(() => {
         const anterior = anteriorRef.current;
@@ -156,6 +209,19 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
                 });
             }
         }
+
+        // Alguém dobrou: a segunda aposta sai do avatar até o círculo.
+        if (estado.fase === "jogando" || estado.fase === "dealer") {
+            for (const j of estado.jogadores) {
+                const antes = anterior.jogadores.find((x) => x.participanteId === j.participanteId)?.aposta;
+                if (antes != null && j.aposta > antes) {
+                    voarFichas({ valor: j.aposta - antes, de: avatares.get(j.participanteId), para: circulos.get(j.participanteId) });
+                }
+            }
+        }
+
+        // A carta oculta do dealer virou.
+        if (estado.dealer?.revelado && !anterior.dealer?.revelado) tocar("virar");
 
         // Resultado: o dealer paga quem ganhou e recolhe as fichas de quem perdeu.
         if (estado.fase === "resultado" && anterior.fase !== "resultado") {
@@ -184,15 +250,15 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
         if (!["aguardando", "apostas"].includes(estado.fase) || eu?.aposta != null) setPendentes([]);
     }, [estado?.fase, eu?.aposta]);
 
-    // Aviso do resultado da rodada para o jogador.
+    // Aviso e som do resultado da rodada para o jogador.
     useEffect(() => {
         if (estado?.fase !== "resultado" || !meuJogador?.resultado) return;
         if (ultimaRodadaNotificada.current === estado.rodadaId) return;
         ultimaRodadaNotificada.current = estado.rodadaId;
         const { lucro } = meuJogador.resultado;
-        if (lucro > 0) toast.success(`Você ganhou +${fichas(lucro)} fichas!`);
+        if (lucro > 0) { toast.success(`Você ganhou +${fichas(lucro)} fichas!`); tocar("vitoria", 450); }
         else if (lucro === 0) toast("Empate: aposta devolvida.", { icon: "🤝" });
-        else toast(`Você perdeu ${fichas(meuJogador.aposta)} fichas.`, { icon: "🃏" });
+        else { toast(`Você perdeu ${fichas(meuJogador.aposta)} fichas.`, { icon: "🃏" }); tocar("derrota", 300); }
     }, [estado?.fase, estado?.rodadaId]);
 
     // ---------------- Ações ----------------
@@ -215,9 +281,54 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
     }
 
     async function apostar() {
-        const resposta = await enviar("rodada:apostar", { valor: valorPendente });
-        if (resposta.ok) setPendentes([]);
+        const valor = valorPendente;
+        const resposta = await enviar("rodada:apostar", { valor });
+        if (resposta.ok) {
+            setPendentes([]);
+            setUltimaAposta(valor);
+            localStorage.setItem(chaveUltimaAposta, String(valor));
+        }
     }
+
+    function repetir(origem) {
+        if (!ultimaAposta || valorPendente > 0) return;
+        adicionarFicha(ultimaAposta, origem, 4);
+    }
+
+    function alternarSom() {
+        const novo = !mudo;
+        setMudo(novo);
+        definirSomMudo(novo);
+        if (!novo) tocar("ficha");
+    }
+
+    function reagir(emoji) {
+        emitir(socketRef.current, "mesa:reagir", { emoji });
+    }
+
+    // ---------------- Atalhos de teclado ----------------
+    // C = pedir carta, P = parar, D = dobrar, R = repetir aposta, Enter = apostar.
+    // guardado num ref a cada render: o listener (registrado uma vez) sempre usa os valores e funções atuais
+    acoesTeclado.current = { estado, eu, meuJogador, valorPendente, enviando, ultimaAposta, apostar, repetir };
+    useEffect(() => {
+        function aoTeclar(e) {
+            if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+            if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+            const { estado: est, eu: euAtual, meuJogador: mj, valorPendente: pend, enviando: env, ultimaAposta: ult, apostar: apostarAgora, repetir: repetirAgora } = acoesTeclado.current;
+            if (!est || env) return;
+            const tecla = e.key.toLowerCase();
+            const minhaVez = est.fase === "jogando" && mj?.daVez;
+            const apostando = ["aguardando", "apostas"].includes(est.fase) && euAtual?.podeJogar && euAtual?.aposta == null;
+
+            if (minhaVez && tecla === "c") { e.preventDefault(); enviar("turno:pedir"); }
+            else if (minhaVez && tecla === "p") { e.preventDefault(); enviar("turno:parar"); }
+            else if (minhaVez && tecla === "d" && mj.podeDobrar) { e.preventDefault(); enviar("turno:dobrar"); }
+            else if (apostando && tecla === "r" && ult && pend === 0) { e.preventDefault(); repetirAgora(elementos.current.avatar.get(euAtual.id)); }
+            else if (apostando && e.key === "Enter" && pend >= 10 && !e.target.closest?.("button")) { e.preventDefault(); apostarAgora(); }
+        }
+        window.addEventListener("keydown", aoTeclar);
+        return () => window.removeEventListener("keydown", aoTeclar);
+    }, []);
 
     if (!estado) {
         return (
@@ -231,12 +342,13 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
     const porId = new Map(estado.participantes.map((p) => [p.id, p]));
     const emRodada = estado.jogadores.length > 0;
     const lugares = emRodada
-        ? estado.jogadores.map((j) => {
+        ? estado.jogadores.map((j, i) => {
             const situacao = pagamentos.get(j.participanteId);
             let valorPilha = j.aposta;
             if (estado.fase === "resultado" && situacao === "perdeu") valorPilha = 0;
             if (estado.fase === "resultado" && situacao === "pago") valorPilha = j.resultado.pagamento;
-            return { ...j, saldo: porId.get(j.participanteId)?.saldo ?? null, souEu: j.usuarioId === usuarioId, valorPilha, pendente: false };
+            const participante = porId.get(j.participanteId);
+            return { ...j, ordem: participante?.ordem ?? 1000 + i, saldo: participante?.saldo ?? null, souEu: j.usuarioId === usuarioId, valorPilha, pendente: false };
         })
         : estado.participantes
             .filter((p) => p.conectado || p.aposta != null || p.usuarioId === usuarioId)
@@ -244,43 +356,20 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
                 const souEu = p.usuarioId === usuarioId;
                 const valorPilha = p.aposta != null ? (ocultas.has(p.id) ? 0 : p.aposta) : souEu ? valorPendenteNaMesa : 0;
                 return {
-                    participanteId: p.id, usuarioId: p.usuarioId, nome: p.nome, saldo: p.saldo, aposta: p.aposta,
+                    participanteId: p.id, usuarioId: p.usuarioId, nome: p.nome, saldo: p.saldo, aposta: p.aposta, ordem: p.ordem,
                     cartas: [], souEu, valorPilha, pendente: souEu && p.aposta == null && pendentes.length > 0,
                     legenda: !p.conectado ? "fora da mesa" : !p.podeJogar ? "sem saldo" : p.aposta == null ? "apostando…" : ""
                 };
             });
+    const arco = montarArco(lugares);
     const assistindo = emRodada ? estado.participantes.filter((p) => !estado.jogadores.some((j) => j.participanteId === p.id)) : [];
     const dealerStatus = estado.dealer?.status && estado.dealer.status !== "Jogando" ? STATUS[estado.dealer.status] : null;
 
-    const painelLateral = (
-        <>
-            <div className="lateral-bloco">
-                <h2 className="lateral-titulo">Na sala ({estado.participantes.length})</h2>
-                <ul className="lateral-lista">
-                    {estado.participantes.map((p) => (
-                        <li key={p.id}>
-                            <span className="text-truncate min-w-0" title={p.conectado ? "Na mesa" : "Fora da mesa"}>
-                                <span className={`ponto-status ${p.conectado ? "ponto-online" : ""}`}></span>
-                                {p.usuarioId === usuarioId ? "Você" : p.nome}
-                            </span>
-                            <span className="numeros text-nowrap">{fichas(p.saldo)}</span>
-                        </li>
-                    ))}
-                </ul>
-            </div>
-            <div className="lateral-bloco">
-                <h2 className="lateral-titulo">Acontecimentos</h2>
-                <ul className="lateral-lista historico">
-                    {eventos.length === 0 && <li className="texto-suave">Nada por enquanto.</li>}
-                    {eventos.map((e) => (
-                        <li key={e.id} className="evento">
-                            <span className="evento-hora numeros">{new Date(e.momento).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
-                            <span>{e.texto}</span>
-                        </li>
-                    ))}
-                </ul>
-            </div>
-        </>
+    const lateral = (
+        <PainelLateral
+            participantes={estado.participantes} usuarioId={usuarioId}
+            eventos={eventos} rodadas={historicoRodadas}
+        />
     );
 
     return (
@@ -289,10 +378,18 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
                 <div className="mesa-principal">
                     <div className="mesa-barra">
                         {imersiva && <span className="mesa-titulo">{titulo}</span>}
+                        <div className="reacoes" role="group" aria-label="Reações rápidas">
+                            {REACOES.map((emoji) => (
+                                <button key={emoji} type="button" className="botao-reacao" onClick={() => reagir(emoji)} aria-label={`Reagir com ${emoji}`}>{emoji}</button>
+                            ))}
+                        </div>
                         <div className="mesa-barra-botoes">
+                            <button type="button" className="botao-mesa botao-secundario botao-pequeno" onClick={alternarSom} aria-pressed={!mudo}>
+                                <i className={`fas ${mudo ? "fa-volume-mute" : "fa-volume-up"} mr-1`} aria-hidden="true"></i>{mudo ? "Som desligado" : "Som ligado"}
+                            </button>
                             {imersiva && (
-                                <button type="button" className="botao-mesa botao-secundario botao-pequeno" onClick={() => setHistoricoAberto((v) => !v)} aria-expanded={historicoAberto}>
-                                    <i className="fas fa-history mr-1" aria-hidden="true"></i>{historicoAberto ? "Fechar painel" : "Sala e histórico"}
+                                <button type="button" className="botao-mesa botao-secundario botao-pequeno" onClick={() => setPainelAberto((v) => !v)} aria-expanded={painelAberto}>
+                                    <i className="fas fa-trophy mr-1" aria-hidden="true"></i>{painelAberto ? "Fechar painel" : "Placar e histórico"}
                                 </button>
                             )}
                             <button type="button" className="botao-mesa botao-secundario botao-pequeno" onClick={() => setImersiva((v) => !v)} aria-pressed={imersiva}>
@@ -337,16 +434,23 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
                         <FaixaFase estado={estado} recebidoEm={recebidoEm} />
 
                         <section className="assentos" aria-label="Jogadores">
-                            {lugares.map((lugar, i) => (
+                            {arco.map(({ passo, lugar, estilo }) => lugar ? (
                                 <Assento
                                     key={lugar.participanteId}
                                     lugar={lugar}
-                                    estiloArco={estiloDoArco(i, lugares.length)}
+                                    estiloArco={estilo}
                                     registrar={registrar}
                                     animacoesCartas={animacoesCartas}
+                                    reacao={reacoes.get(lugar.usuarioId)}
+                                    acoes={lugar.souEu && lugar.daVez && estado.fase === "jogando" ? {
+                                        enviando, podeDobrar: lugar.podeDobrar, aposta: lugar.aposta,
+                                        onPedir: () => enviar("turno:pedir"),
+                                        onParar: () => enviar("turno:parar"),
+                                        onDobrar: () => enviar("turno:dobrar")
+                                    } : undefined}
                                     onRemoverFicha={lugar.souEu ? () => setPendentes((lista) => lista.slice(0, -1)) : undefined}
                                 />
-                            ))}
+                            ) : <div key={`vazio${passo}`} className="assento assento-livre" style={estilo} aria-hidden="true"></div>)}
                         </section>
                         {assistindo.length > 0 && (
                             <p className="assistindo">Assistindo esta rodada: {assistindo.map((p) => (p.usuarioId === usuarioId ? "você" : p.nome)).join(", ")}</p>
@@ -354,19 +458,19 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
                     </div>
 
                     <PainelAcoes
-                        estado={estado} eu={eu} meuJogador={meuJogador} enviando={enviando} valorPendente={valorPendente}
+                        estado={estado} recebidoEm={recebidoEm} eu={eu} meuJogador={meuJogador} enviando={enviando}
+                        valorPendente={valorPendente} ultimaAposta={ultimaAposta}
                         onAdicionarFicha={(valor, origem) => adicionarFicha(valor, origem)}
+                        onRepetir={repetir}
                         onTudo={(maximo, origem) => { const resto = maximo - valorPendente; if (resto > 0) adicionarFicha(resto, origem, 4); }}
                         onLimpar={() => setPendentes([])}
                         onApostar={apostar}
-                        onPedir={() => enviar("turno:pedir")}
-                        onParar={() => enviar("turno:parar")}
                     />
                 </div>
 
-                {(!imersiva || historicoAberto) && (
-                    <aside className={imersiva ? "mesa-gaveta" : "mesa-lateral"} aria-label="Sala e histórico">
-                        {painelLateral}
+                {(!imersiva || painelAberto) && (
+                    <aside className={imersiva ? "mesa-gaveta" : "mesa-lateral"} aria-label="Placar e histórico">
+                        {lateral}
                     </aside>
                 )}
             </div>

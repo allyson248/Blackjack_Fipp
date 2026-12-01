@@ -31,6 +31,12 @@ router.get('/:id', (req, res) => {
   ctrl.obter(req, res);
 });
 
+router.get('/:id/rodadas', (req, res) => {
+  // #swagger.tags = ['Sala']
+  // #swagger.summary = 'Últimas 8 rodadas encerradas: dealer e jogadores (soma, status, total apostado)'
+  ctrl.rodadas(req, res);
+});
+
 router.get('/:id/estado', (req, res) => {
   // #swagger.tags = ['Sala']
   // #swagger.summary = 'Estado atual da mesa: fase, jogadores, cartas visíveis, dealer e saldos (o mesmo do evento mesa:estado do WebSocket)'

@@ -2,6 +2,7 @@ import Database from '../database/database.js';
 import ParticipanteEntity, { SALDO_INICIAL } from '../entities/participanteEntity.js';
 import SalaEntity from '../entities/salaEntity.js';
 import ParticipanteRepository from '../repositories/participanteRepository.js';
+import RodadaRepository from '../repositories/rodadaRepository.js';
 import SalaRepository from '../repositories/salaRepository.js';
 import mesas from './mesaController.js';
 
@@ -48,7 +49,13 @@ export default class SalaController {
   async listar(req, res) {
     try {
       const lista = await this.#repoSala.listarDoUsuario(req.usuario.id);
-      return res.status(200).json(lista.map(({ sala, estouNaSala }) => ({ ...sala.toJSON(), estouNaSala })));
+      const ativos = await this.#repoParticipante.listarAtivosDasSalas(lista.map(({ sala }) => sala.id));
+      return res.status(200).json(lista.map(({ sala, estouNaSala }) => ({
+        ...sala.toJSON(),
+        estouNaSala,
+        // quem está sentado agora (para o saguão mostrar os avatares)
+        naMesa: ativos.filter((p) => p.salaId === sala.id).map((p) => ({ usuarioId: p.usuario.id, nome: p.usuario.nome }))
+      })));
     } catch (ex) {
       console.log(ex);
       return res.status(500).json({ msg: 'Erro interno no servidor!' });
@@ -99,6 +106,19 @@ export default class SalaController {
         sala: await this.#repoSala.obterPorId(id),
         participante: resultado.participante
       });
+    } catch (ex) {
+      console.log(ex);
+      return res.status(500).json({ msg: 'Erro interno no servidor!' });
+    }
+  }
+
+  // Últimas rodadas encerradas da sala (histórico do placar).
+  async rodadas(req, res) {
+    try {
+      const id = lerCodigoSala(req.params.id);
+      if (!id) return res.status(400).json({ msg: 'Código de sala inválido!' });
+      if (!(await this.#repoSala.obterPorId(id))) return res.status(404).json({ msg: 'Sala não encontrada!' });
+      return res.status(200).json(await new RodadaRepository().listarHistorico(id, 8));
     } catch (ex) {
       console.log(ex);
       return res.status(500).json({ msg: 'Erro interno no servidor!' });

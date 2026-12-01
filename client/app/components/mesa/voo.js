@@ -1,3 +1,4 @@
+import { tocar } from "@/utils/sons";
 import { decompor, htmlFicha } from "./fichas";
 
 // Animações de "voo" pela mesa (fichas e cartas), com a Web Animations API.
@@ -18,6 +19,7 @@ function centro(el) {
 // As fichas são clones temporários no <body>; ao chegar, somem e onFim é chamado.
 export function voarFichas({ valor, de, para, maximo = 4, onFim }) {
     const fichas = decompor(valor).slice(0, maximo);
+    if (fichas.length > 0) tocar("ficha", movimentoReduzido() ? 0 : 380);
     if (!de || !para || fichas.length === 0 || movimentoReduzido()) {
         onFim?.();
         return;
@@ -55,6 +57,8 @@ export function voarFichas({ valor, de, para, maximo = 4, onFim }) {
 // e depois virando para cima (se for visível).
 export function animarCartaSaindoDoShoe({ carta, interior, shoe, atraso = 0, virar = true }) {
     if (!carta) return;
+    tocar("carta", atraso);
+    if (virar) tocar("virar", atraso + 420);
     if (movimentoReduzido() || !shoe) {
         carta.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: atraso, fill: "backwards" });
         return;

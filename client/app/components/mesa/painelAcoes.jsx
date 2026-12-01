@@ -1,18 +1,40 @@
 'use client'
+import { tocar } from "@/utils/sons";
+import { useEffect, useRef } from "react";
 import { Ficha, FICHAS_DA_BANDEJA } from "./fichas";
 import { fichas } from "./rotulos";
+import useContagem from "./useContagem";
 
-// Bandeja de fichas e ações do jogador logado, de acordo com a fase da mesa.
+const SEGUNDOS_DE_ALERTA = 5;
+
+const Tecla = ({ children }) => <kbd className="tecla" aria-hidden="true">{children}</kbd>;
+
+// Barra de ações do jogador logado (continuação do trilho da mesa), conforme a fase:
+// apostas: informações à esquerda, fichas no centro, botões à direita.
 // Cada clique numa ficha SOMA o valor dela à aposta (50 + 50 = 100).
 export default function PainelAcoes({
-    estado, eu, meuJogador, enviando, valorPendente,
-    onAdicionarFicha, onTudo, onLimpar, onApostar, onPedir, onParar
+    estado, recebidoEm, eu, meuJogador, enviando, valorPendente, ultimaAposta,
+    onAdicionarFicha, onRepetir, onTudo, onLimpar, onApostar
 }) {
-    if (!eu) return null;
+    const contagem = useContagem(estado.restanteMs, recebidoEm);
+    const avisou = useRef(null);
 
+    const apostando = (estado.fase === "aguardando" || estado.fase === "apostas") && eu?.podeJogar && eu?.aposta == null;
+    const minhaVez = estado.fase === "jogando" && meuJogador?.daVez;
+    const urgente = (apostando || minhaVez) && contagem != null && contagem <= SEGUNDOS_DE_ALERTA;
+
+    // Um bipe quando entra nos últimos segundos da aposta ou da sua vez.
+    useEffect(() => {
+        const chave = `${estado.fase}-${estado.rodadaId}-${estado.vez}`;
+        if (urgente && avisou.current !== chave) {
+            avisou.current = chave;
+            tocar("alerta");
+        }
+    }, [urgente]);
+
+    if (!eu) return null;
     const { fase } = estado;
     const vezDe = estado.jogadores.find((j) => j.daVez);
-
     const aviso = (conteudo) => <div className="painel-acoes painel-aviso">{conteudo}</div>;
 
     if (fase === "aguardando" || fase === "apostas") {
@@ -28,8 +50,17 @@ export default function PainelAcoes({
 
         const maximo = Math.floor(eu.saldo);
         const valido = valorPendente >= 10 && valorPendente <= maximo;
+        const podeRepetir = ultimaAposta && ultimaAposta >= 10 && ultimaAposta <= maximo && valorPendente === 0;
         return (
-            <div className="painel-acoes bandeja">
+            <div className={`painel-acoes bandeja ${urgente ? "bandeja-urgente" : ""}`}>
+                <div className="bandeja-total">
+                    <span className="bandeja-rotulo">{fase === "aguardando" ? "Aposte para começar a rodada" : "Sua aposta"}</span>
+                    <span className="bandeja-valor numeros">{fichas(valorPendente)}</span>
+                    <span className="bandeja-dica" aria-live="polite">
+                        {urgente ? <strong className="texto-alerta">Faltam {contagem}s para apostar</strong> : <>mínimo 10, máximo {fichas(maximo)}</>}
+                    </span>
+                </div>
+
                 <div className="bandeja-fichas" role="group" aria-label="Fichas: cada clique soma à aposta">
                     {FICHAS_DA_BANDEJA.map((f) => (
                         <button
@@ -42,16 +73,18 @@ export default function PainelAcoes({
                         </button>
                     ))}
                 </div>
-                <div className="bandeja-total">
-                    <span className="bandeja-rotulo">{fase === "aguardando" ? "Aposte para começar a rodada" : "Sua aposta"}</span>
-                    <span className="bandeja-valor numeros">{fichas(valorPendente)}</span>
-                    <span className="bandeja-dica">mínimo 10, máximo {fichas(maximo)}</span>
-                </div>
+
                 <div className="bandeja-acoes">
+                    {podeRepetir && (
+                        <button type="button" className="botao-mesa botao-secundario" onClick={(e) => onRepetir(e.currentTarget)} disabled={enviando}
+                            title="Atalho: R">
+                            Repetir {fichas(ultimaAposta)} <Tecla>R</Tecla>
+                        </button>
+                    )}
                     <button type="button" className="botao-mesa botao-secundario" onClick={(e) => onTudo(maximo, e.currentTarget)} disabled={enviando || valorPendente === maximo}>Tudo</button>
                     <button type="button" className="botao-mesa botao-secundario" onClick={onLimpar} disabled={enviando || valorPendente === 0}>Limpar</button>
-                    <button type="button" className="botao-mesa botao-principal" onClick={onApostar} disabled={!valido || enviando}>
-                        {enviando ? <i className="fas fa-spinner fa-spin" aria-hidden="true"></i> : "Apostar"}
+                    <button type="button" className="botao-mesa botao-principal" onClick={onApostar} disabled={!valido || enviando} title="Atalho: Enter">
+                        {enviando ? <i className="fas fa-spinner fa-spin" aria-hidden="true"></i> : <>Apostar <Tecla>Enter</Tecla></>}
                     </button>
                 </div>
             </div>
@@ -62,12 +95,10 @@ export default function PainelAcoes({
         if (!meuJogador) return aviso("Rodada em andamento. Você entra na próxima rodada.");
         if (meuJogador.daVez) {
             return (
-                <div className="painel-acoes painel-vez">
-                    <span className="painel-vez-texto">Sua vez: você tem <strong className="numeros">{meuJogador.pontuacao}</strong> pontos</span>
-                    <div className="d-flex" style={{ gap: 12 }}>
-                        <button disabled={enviando} onClick={onPedir} className="botao-mesa botao-principal botao-grande">Pedir carta</button>
-                        <button disabled={enviando} onClick={onParar} className="botao-mesa botao-secundario botao-grande">Parar</button>
-                    </div>
+                <div className={`painel-acoes painel-aviso ${urgente ? "bandeja-urgente" : ""}`}>
+                    Sua vez: você tem <strong className="mx-1 text-dourado numeros">{meuJogador.pontuacao}</strong> pontos.
+                    <span className="texto-suave ml-1">Escolha sua jogada nos botões ao lado do seu lugar na mesa.</span>
+                    {urgente && <strong className="texto-alerta ml-2" aria-live="polite">Faltam {contagem}s</strong>}
                 </div>
             );
         }

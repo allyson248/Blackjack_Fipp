@@ -3,7 +3,7 @@ import ApostaEntity from '../entities/apostaEntity.js';
 import MaoEntity, { LIMITE } from '../entities/maoEntity.js';
 import RodadaEntity from '../entities/rodadaEntity.js';
 import TurnoEntity from '../entities/turnoEntity.js';
-import { dealerDevePedir, podeJogar, resolverMao, STATUS, validarAposta } from '../entities/regras21.js';
+import { dealerDevePedir, podeDobrar, podeJogar, resolverMao, STATUS, validarAposta } from '../entities/regras21.js';
 import ApostaRepository from '../repositories/apostaRepository.js';
 import BaralhoRepository from '../repositories/baralhoRepository.js';
 import CartaRepository from '../repositories/cartaRepository.js';
@@ -215,6 +215,7 @@ class Mesa {
             turno,
             mao,
             saiu: false,
+            dobrou: false,
             resultado: null
           });
         }
@@ -303,6 +304,40 @@ class Mesa {
       this.#agendar(TEMPOS.vez, () => this.#tempoEsgotado(jogador)); // novo prazo para a próxima decisão
       await this.#emitir();
     }
+  }
+
+  // Dobrar (regra extra): desconta uma segunda aposta igual à primeira (nova linha em tb_aposta),
+  // compra exatamente 1 carta e encerra a vez do jogador.
+  async dobrar(usuarioId) {
+    const jogador = this.#jogadorDaVezDo(usuarioId);
+    const participante = await new ParticipanteRepository().obterPorId(jogador.participanteId);
+    if (!podeDobrar(jogador.mao, jogador.aposta, participante?.saldo ?? 0))
+      throw new ErroJogo('Só dá para dobrar na primeira decisão, com saldo para cobrir a aposta.');
+
+    const { cartas: [carta] } = await new BaralhoRepository().comprarCartas(this.rodada.codigoBaralho, 1);
+    carta.ordem = jogador.mao.cartas.length + 1;
+    carta.participanteId = jogador.participanteId;
+    carta.rodadaId = this.rodada.id;
+
+    const valorExtra = jogador.aposta;
+    await Database.transacao(async (banco) => {
+      if (!(await new ParticipanteRepository(banco).debitar(jogador.participanteId, valorExtra)))
+        throw new ErroJogo('Saldo insuficiente para dobrar.');
+      await new ApostaRepository(banco).inserir(new ApostaEntity(0, valorExtra, jogador.participanteId, this.rodada.id));
+      jogador.mao.adicionar(carta);
+      jogador.turno.somaCartas = jogador.mao.pontuacao;
+      jogador.turno.status = jogador.mao.estourou ? STATUS.ESTOUROU : STATUS.PAROU;
+      await new CartaRepository(banco).inserir(carta);
+      await new TurnoRepository(banco).atualizar(jogador.turno);
+    });
+    jogador.aposta += valorExtra;
+    jogador.dobrou = true;
+
+    const pontos = jogador.mao.pontuacao;
+    this.#evento(jogador.mao.estourou
+      ? `${jogador.nome} dobrou a aposta para ${jogador.aposta} e ESTOUROU com ${pontos}!`
+      : `${jogador.nome} dobrou a aposta para ${jogador.aposta} e ficou com ${pontos}.`);
+    await this.#proximaVez();
   }
 
   async parar(usuarioId) {
@@ -463,6 +498,7 @@ class Mesa {
 
   // Nunca inclui a carta oculta do dealer antes da revelação.
   snapshot(participantes) {
+    const saldoPorParticipante = new Map(participantes.map((p) => [p.id, p.saldo]));
     const conectados = this.#ctrl.conectados(this.salaId);
     const naRodada = new Set(this.jogadores.map((j) => j.participanteId));
     const dealer = this.dealer;
@@ -496,7 +532,9 @@ class Mesa {
         blackjackNatural: j.mao.blackjackNatural,
         daVez: this.jogadorDaVez === j,
         saiu: j.saiu,
-        resultado: j.resultado
+        resultado: j.resultado,
+        dobrou: j.dobrou,
+        podeDobrar: this.jogadorDaVez === j && podeDobrar(j.mao, j.aposta, saldoPorParticipante.get(j.participanteId) ?? 0)
       })),
       dealer: dealer
         ? {

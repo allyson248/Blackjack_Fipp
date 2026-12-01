@@ -79,7 +79,7 @@ export default function Cadastro() {
                         <input ref={confirmacao} id="cad-confirmacao" name="confirmacao" type="password" className="form-control" autoComplete="new-password" />
                     </div>
                 </div>
-                <button type="submit" disabled={enviando} className="btn btn-success btn-block">
+                <button type="submit" disabled={enviando} className="botao-salao botao-salao-principal botao-salao-bloco">
                     {enviando ? <i className="fas fa-spinner fa-spin" aria-hidden="true"></i> : <><i className="fas fa-user-plus mr-1" aria-hidden="true"></i> Criar conta</>}
                 </button>
             </form>

@@ -8,23 +8,19 @@ export default function NavbarPublica() {
     const { usuario, carregando } = useContext(UsuarioContext);
 
     return (
-        <nav className="navbar navbar-expand navbar-dark bg-mesa shadow">
-            <div className="container">
-                <Link className="navbar-brand font-weight-bold" href="/">
-                    <i className="fas fa-gem text-dourado mr-2" aria-hidden="true"></i>FIPP<span className="text-dourado">21</span>
-                </Link>
-                <div className="ml-auto">
-                    {
-                        carregando ? null :
-                        usuario ?
-                        <Link className="btn btn-dourado" href="/salas"><i className="fas fa-door-open mr-1" aria-hidden="true"></i> Minhas salas</Link>
-                        :
-                        <>
-                            <Link className="btn btn-outline-light mr-2" href="/login">Entrar</Link>
-                            <Link className="btn btn-dourado" href="/cadastro">Criar conta</Link>
-                        </>
-                    }
-                </div>
+        <nav className="salao-nav" aria-label="Principal">
+            <Link className="marca" href="/">FIPP<span>21</span></Link>
+            <div className="salao-nav-acoes">
+                {
+                    carregando ? null :
+                    usuario ?
+                    <Link className="botao-salao botao-salao-principal botao-salao-pequeno" href="/salas">Minhas salas</Link>
+                    :
+                    <>
+                        <Link className="botao-salao botao-salao-secundario botao-salao-pequeno" href="/login">Entrar</Link>
+                        <Link className="botao-salao botao-salao-principal botao-salao-pequeno" href="/cadastro">Criar conta</Link>
+                    </>
+                }
             </div>
         </nav>
     );
