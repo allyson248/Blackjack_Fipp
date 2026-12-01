@@ -16,10 +16,23 @@ const require = createRequire(import.meta.url);
 const swaggerOutput = require('./swagger-output.json');
 const app = express();
 const server = createServer(app);
-const origemCliente = process.env.CLIENT_ORIGIN ?? 'http://localhost:3000';
-const io = new Server(server, { cors: { origin: origemCliente } });
+// Aceita o frontend (porta CLIENT_PORT, padrão 3000) aberto por qualquer endereço: localhost ou o IP da máquina na rede.
+// Assim outros computadores da mesma rede jogam acessando http://<ip-do-servidor>:3000.
+const portaCliente = process.env.CLIENT_PORT ?? '3000';
+const corsCliente = {
+  origin: (origem, callback) => {
+    if (!origem) return callback(null, true);
+    try {
+      return callback(null, new URL(origem).port === portaCliente);
+    } catch {
+      return callback(null, false);
+    }
+  },
+  credentials: true
+};
+const io = new Server(server, { cors: corsCliente });
 
-app.use(cors({ origin: origemCliente, credentials: true }));
+app.use(cors(corsCliente));
 app.use(express.json());
 app.use(cookieParser());
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerOutput));

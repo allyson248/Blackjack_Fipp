@@ -1,4 +1,4 @@
-# FIPP21 — backend inicial
+# FIPP21 — Blackjack multiplayer
 
 API REST para a plataforma multiplayer de Blackjack da atividade de Fullstack 2. A organização segue o padrão usado no projeto de locação: `routes` encaminham para `controllers`, que usam `entities` e `repositories`; o acesso MySQL fica em `database`.
 
@@ -9,16 +9,35 @@ API REST para a plataforma multiplayer de Blackjack da atividade de Fullstack 2.
 
 1. No XAMPP, clique em **Start** no módulo **MySQL**.
 2. No MySQL Workbench, crie uma conexão `localhost`, porta `3306`, usuário `root`, sem senha. Abra `database/sql-fipp21.sql` (*File → Open SQL Script*) e execute (ícone do raio). O script cria o banco `fipp21` e todas as tabelas. Também funciona pelo phpMyAdmin → Importar.
-3. Inicie o backend:
+3. Inicie o backend (pasta raiz):
 
 ```powershell
 npm install
 npm start
 ```
 
+4. Em outro terminal, inicie o frontend (Next.js, pasta `client/`):
+
+```powershell
+cd client
+npm install
+npm run dev
+```
+
+Acesse `http://localhost:3000`. Para jogar com outros computadores da mesma rede, eles acessam `http://<IP-desta-máquina>:3000`. O frontend descobre sozinho o endereço do backend (mesmo host, porta 5000). Na primeira execução, permita o Node no Firewall do Windows (rede privada).
+
 Não é preciso `.env`: os valores padrão já são os do XAMPP (`localhost:3306`, `root`, sem senha, banco `fipp21`). Para usar outra conexão, copie `.env.example` para `.env` e ajuste. Exemplo: se o MySQL do XAMPP estiver na porta 3307, basta um `.env` com `DB_PORT=3307`.
 
 O backend inicia em `http://localhost:5000`. A documentação Swagger fica em `/docs`.
+
+## Frontend (`client/`)
+
+Next 16 + React 19, template SB Admin 2 (Bootstrap + FontAwesome), no mesmo padrão do projeto de referência.
+
+- `proxy.js` é o middleware de navegação. Sem o cookie de login, `/salas` e `/sala/*` redirecionam para `/login`; já logado, `/login` e `/cadastro` vão para `/salas`.
+- `app/context/userContext.jsx` (Context API) guarda o usuário logado, carregado de `/login/cookie`, e oferece `logout()`.
+- `utils/apiClient.js` faz o fetch com `credentials: 'include'` e mostra os erros da API em toast.
+- Área pública: `/` (institucional), `/cadastro`, `/login`. Área restrita: `/salas` (layout com sidebar).
 
 ## Funcionalidades
 

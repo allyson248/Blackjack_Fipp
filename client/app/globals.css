@@ -1,0 +1,67 @@
+/* Identidade FIPP21: verde de mesa de cassino sobre a base do SB Admin 2 */
+:root {
+  --mesa-escura: #0b3d2e;
+  --mesa: #136f4b;
+  --dourado: #e0b84f;
+}
+
+.bg-mesa {
+  background-color: var(--mesa);
+  background-image: radial-gradient(ellipse at center, #1a8a5f 0%, var(--mesa) 45%, var(--mesa-escura) 100%);
+  background-size: cover;
+}
+
+.sidebar.bg-mesa {
+  background-image: linear-gradient(180deg, var(--mesa) 10%, var(--mesa-escura) 100%);
+}
+
+.text-dourado { color: var(--dourado) !important; }
+
+.btn-dourado {
+  background-color: var(--dourado);
+  border-color: var(--dourado);
+  color: #2b2b2b;
+  font-weight: 700;
+}
+.btn-dourado:hover { background-color: #cfa63c; border-color: #cfa63c; color: #1b1b1b; }
+
+/* Página institucional */
+.hero {
+  min-height: 70vh;
+  display: flex;
+  align-items: center;
+  color: #fff;
+}
+.hero h1 { font-weight: 800; font-size: 3.2rem; }
+.hero .lead { color: rgba(255, 255, 255, 0.85); }
+
+.hero-cartas { position: relative; height: 230px; }
+.hero-cartas img {
+  position: absolute;
+  width: 140px;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+}
+.hero-cartas img:nth-child(1) { left: 20%; transform: rotate(-12deg); }
+.hero-cartas img:nth-child(2) { left: 42%; transform: rotate(8deg); top: 10px; }
+
+.icone-passo {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  color: #fff;
+  background: var(--mesa);
+}
+
+/* Telas de login/cadastro */
+.pagina-acesso { min-height: 100vh; display: flex; align-items: center; }
+.pagina-acesso .card { max-width: 460px; margin: 0 auto; }
+
+@media (max-width: 768px) {
+  .hero h1 { font-size: 2.2rem; }
+  .hero-cartas { display: none; }
+}
