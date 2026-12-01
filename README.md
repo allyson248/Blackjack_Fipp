@@ -1,133 +1,153 @@
 # FIPP21 — Blackjack multiplayer
 
-API REST para a plataforma multiplayer de Blackjack da atividade de Fullstack 2. A organização segue o padrão usado no projeto de locação: `routes` encaminham para `controllers`, que usam `entities` e `repositories`; o acesso MySQL fica em `database`.
+Plataforma fullstack para jogar **21 (Blackjack)** em tempo real com outras pessoas. Cada usuário cria uma conta, cria salas ou entra nelas pelo código, e joga rodadas contra o dealer. Projeto da disciplina de Programação Fullstack 2.
 
-## Requisitos e início
+| Camada | Tecnologias |
+|---|---|
+| Backend | Node.js, Express 5 (API REST), Swagger, JWT em cookie httpOnly, Socket.IO, MySQL/MariaDB |
+| Frontend | Next.js 16, React 19, Context API, middleware de navegação (`proxy.js`), Socket.IO client, template SB Admin 2 |
+| Cartas | [Deck of Cards API](https://deckofcardsapi.com/): um baralho novo por rodada |
 
-- Node.js 20 ou superior
-- XAMPP (MySQL/MariaDB) com usuário `root` sem senha, ou MySQL 8
+---
 
-1. No XAMPP, clique em **Start** no módulo **MySQL**.
-2. No MySQL Workbench, crie uma conexão `localhost`, porta `3306`, usuário `root`, sem senha. Abra `database/sql-fipp21.sql` (*File → Open SQL Script*) e execute (ícone do raio). O script cria o banco `fipp21` e todas as tabelas. Também funciona pelo phpMyAdmin → Importar.
-3. Inicie o backend (pasta raiz):
+## Como rodar (passo a passo)
 
-```powershell
-npm install
-npm start
-```
+Requisitos: **Node.js 20+** e **XAMPP** (MySQL), com o usuário `root` sem senha. MySQL 8 também funciona.
 
-4. Em outro terminal, inicie o frontend (Next.js, pasta `client/`):
+1. **Banco de dados**
+   - No painel do XAMPP, clique em **Start** no **MySQL**.
+   - No **MySQL Workbench**, crie a conexão `localhost`, porta `3306`, usuário `root`, sem senha.
+   - Abra `database/sql-fipp21.sql` (*File → Open SQL Script*) e execute (ícone do raio). O script **cria o banco `fipp21`** e as 7 tabelas. Também funciona pelo phpMyAdmin → Importar.
 
-```powershell
-cd client
-npm install
-npm run dev
-```
+2. **Backend** (pasta raiz). Fica em http://localhost:5000, com a documentação Swagger em http://localhost:5000/docs.
+   ```powershell
+   npm install
+   npm start
+   ```
 
-Acesse `http://localhost:3000`. Para jogar com outros computadores da mesma rede, eles acessam `http://<IP-desta-máquina>:3000`. O frontend descobre sozinho o endereço do backend (mesmo host, porta 5000). Na primeira execução, permita o Node no Firewall do Windows (rede privada).
+3. **Frontend** (outro terminal). Fica em http://localhost:3000.
+   ```powershell
+   cd client
+   npm install
+   npm run dev
+   ```
 
-Não é preciso `.env`: os valores padrão já são os do XAMPP (`localhost:3306`, `root`, sem senha, banco `fipp21`). Para usar outra conexão, copie `.env.example` para `.env` e ajuste. Exemplo: se o MySQL do XAMPP estiver na porta 3307, basta um `.env` com `DB_PORT=3307`.
+Não é preciso `.env`: os valores padrão são os do XAMPP (`localhost:3306`, `root`, sem senha, banco `fipp21`). Para outra conexão, copie `.env.example` para `.env` e ajuste só o que for diferente (ex.: `DB_PORT=3307`).
 
-O backend inicia em `http://localhost:5000`. A documentação Swagger fica em `/docs`.
+### Jogando com várias pessoas
 
-## Frontend (`client/`)
+- **No mesmo computador:** cada navegador guarda um login. Use uma janela normal e uma anônima, ou Chrome e Edge, cada uma com uma conta.
+- **Na rede local:** os outros computadores abrem `http://<IP-desta-máquina>:3000`. O frontend encontra o backend sozinho (mesmo endereço, porta 5000). Na primeira execução, permita o Node no Firewall do Windows (rede privada).
+- **Sozinho, com um bot:** crie uma sala no navegador e rode `npm run bot -- <codigoDaSala> Robô`. O bot aposta 20 por rodada e pede carta até 15 pontos.
 
-Next 16 + React 19, template SB Admin 2 (Bootstrap + FontAwesome), no mesmo padrão do projeto de referência.
-
-- `proxy.js` é o middleware de navegação. Sem o cookie de login, `/salas` e `/sala/*` redirecionam para `/login`; já logado, `/login` e `/cadastro` vão para `/salas`.
-- `app/context/userContext.jsx` (Context API) guarda o usuário logado, carregado de `/login/cookie`, e oferece `logout()`.
-- `utils/apiClient.js` faz o fetch com `credentials: 'include'` e mostra os erros da API em toast.
-- Área pública: `/` (institucional), `/cadastro`, `/login`. Área restrita: `/salas` (criar sala, entrar por código, minhas salas, sair) e `/sala/[id]` (a mesa do jogo).
-- **Mesa em tempo real** (`app/components/mesa/`) conectada por WebSocket (`utils/socket.js`, cookie de login enviado com `withCredentials`). Mostra o dealer (carta oculta virada até a revelação), os assentos dos jogadores (cartas, pontos, aposta, status e resultado), a faixa da fase com contagem regressiva, o painel de ações (fichas para apostar, Pedir carta e Parar), os saldos e o histórico de acontecimentos. Todo o estado vem do servidor; a página só envia as ações.
-- Animações com CSS (`app/mesa.css`): cartas entrando em leque, a carta do dealer girando na revelação e o resultado aparecendo. São curtas, usam curvas ease-out e respeitam `prefers-reduced-motion`.
-
-### Testar sozinho com um bot
-
-Com o backend rodando, crie uma sala no navegador e coloque um bot para jogar com você:
-
-```powershell
-npm run bot -- <codigoDaSala> Robô
-```
-
-O bot aposta 20 por rodada e pede carta enquanto tiver menos de 15 pontos.
+---
 
 ## Funcionalidades
 
-### Autenticação
+**Área pública:** página institucional (`/`), cadastro (`/cadastro`) e login (`/login`).
 
-- `POST /usuario` com `{ nome, email, senha }` registra o usuário. A senha é gravada com hash bcrypt, o e-mail é único, e a senha nunca volta nas respostas.
-- `POST /login` com `{ email, senha }` grava o JWT (8h) no cookie httpOnly `token-fipp21` e retorna `{ usuario }`.
-- `GET /login/cookie` retorna o usuário logado (protegida pelo middleware JWT).
-- `POST /login/logout` remove o cookie.
+**Área restrita:**
 
-As rotas protegidas usam `AutenticacaoMiddleware.validar`, que valida o JWT do cookie e carrega o usuário do banco em `req.usuario`.
+- **Minhas salas** (`/salas`): criar sala, ver as salas que criou ou em que joga/jogou, entrar pelo código e sair.
+- **Mesa** (`/sala/[id]`): o jogo em tempo real, com dealer, jogadores, fichas, Pedir carta/Parar, saldos ao vivo e histórico. Para sair da sala é preciso confirmar.
 
-### Salas (área restrita)
+### Como funciona uma rodada
 
-O código da sala é o próprio `sal_id` (o modelo não tem coluna de código).
+1. **Apostas:** a fase abre quando há um participante com a mesa aberta e saldo **maior que 10**. Ela dura 30s ou termina quando todos apostam. A aposta mínima é 10 e a máxima é o saldo.
+2. **Distribuição:** um **baralho novo** é criado na Deck of Cards API. Cada jogador recebe 2 cartas visíveis; o dealer recebe 1 visível e 1 oculta.
+3. **Turnos:** um jogador por vez, na ordem de entrada na sala. Cada um pode **pedir carta** ou **parar**, com 30s por decisão (se o tempo acabar, ele para). Quem passa de 21 **estoura** e perde na hora.
+4. **Dealer:** revela a carta oculta, **pede com 16 ou menos** e **para com 17 ou mais**.
+5. **Pagamentos:** vitória paga **1:1** (50 → 100), empate devolve a aposta, **blackjack natural paga 3:2** (50 → 125) e dealer estourado faz quem não estourou vencer. Depois de 6s, começa a próxima rodada.
 
-- `POST /sala` com `{ nome }` cria a sala. O criador já entra como participante com saldo 1000, na mesma transação.
-- `GET /sala` lista as salas do usuário: as que ele criou e as que participa ou já participou, com `jogadores` ativos e `estouNaSala`.
-- `GET /sala/:id` retorna os detalhes, os participantes ativos e `meuParticipante` (`null` se o usuário não está na sala).
-- `POST /sala/:id/entrar` entra pelo código (`12` ou `#12`). Responde 201 para uma nova participação e 200 se o usuário já estava na sala. Quem saiu e volta entra como novo participante, com saldo 1000. A linha da sala é bloqueada (`FOR UPDATE`) para evitar participações duplicadas.
-- `POST /sala/:id/sair` registra `par_dtsaida`.
+Todos começam a sala com **1000 fichas**. Quem entra com a rodada em andamento joga **a partir da próxima**.
 
-### Regras do 21 (`entities/regras21.js`, `entities/maoEntity.js`)
+**Situações especiais:**
 
-Funções puras, sem banco nem API: pontuação com o Ás valendo 1 ou 11, blackjack natural, dealer (pede com 16 ou menos e para com 17 ou mais), validação de aposta (mínimo 10, inteira, até o saldo; só joga quem tem saldo > 10) e resolução com pagamento (1:1, push, 3:2 no natural, estouro). `car_valor` guarda os pontos da carta (Ás = 11).
+- **Saiu da sala no meio da rodada:** a mão para e a aposta é resolvida normalmente.
+- **Fechou ou recarregou a página:** volta com o estado atual, inclusive a sua vez.
+- **Saldo de 10 ou menos:** não pode apostar e não trava a mesa. Saindo e entrando de novo, recomeça com 1000.
+- **Servidor caiu no meio de uma rodada:** ao reiniciar, a rodada é encerrada e **as apostas são devolvidas**.
 
-```powershell
-npm test   # 44 testes em tests/regras21.test.js
+---
+
+## Arquitetura
+
+O backend segue o padrão do projeto de referência da disciplina: `routes` → `controllers` → `entities` + `repositories` → `database`.
+
+```
+├── server.js / swagger.js      # Express + Socket.IO; swagger.js gera a documentação e sobe o servidor
+├── routes/                     # usuário, login, sala, jogo, health
+├── controllers/
+│   ├── mesaController.js       # motor do jogo: uma mesa por sala, fases, timers, fila de ações
+│   └── ...                     # usuário, login, sala, jogo
+├── entities/                   # entidades das tabelas + regras puras do 21 (regras21.js, maoEntity.js)
+├── repositories/               # SQL por tabela + Deck of Cards API (baralhoRepository.js)
+├── middlewares/                # JWT (cookie httpOnly token-fipp21)
+├── sockets/socket.js           # eventos do jogo, autenticados pelo cookie
+├── database/                   # pool MySQL, transações, script do banco e migração
+├── tests/                      # testes das regras (node:test)
+├── scripts/                    # simulações e bot
+└── client/                     # frontend Next.js
+    ├── proxy.js                # middleware de navegação (área restrita)
+    ├── app/context/            # Context API do usuário logado
+    ├── app/components/mesa/    # mesa do jogo (WebSocket)
+    └── utils/                  # ApiClient (fetch) e socket
 ```
 
-### Jogo em tempo real (WebSocket / Socket.IO)
+### API REST
 
-O motor fica em `controllers/mesaController.js`: uma mesa por sala, com as ações enfileiradas (uma de cada vez) e todo o andamento gravado no banco. O socket autentica pelo mesmo cookie JWT da API.
+Todas as rotas estão documentadas em `/docs`. As de Sala e Jogo exigem login.
 
-Fluxo de cada rodada:
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/usuario` | Cadastro (`nome`, `email`, `senha`), com senha em hash bcrypt |
+| POST | `/login` | Login: grava o JWT (8h) no cookie httpOnly |
+| GET | `/login/cookie` | Usuário logado |
+| POST | `/login/logout` | Encerra a sessão |
+| GET / POST | `/sala` | Minhas salas / criar sala (o criador entra com 1000 fichas) |
+| GET | `/sala/:id` | Detalhes, participantes e a minha participação |
+| GET | `/sala/:id/estado` | Estado da mesa (o mesmo do WebSocket) |
+| POST | `/sala/:id/entrar` | Entrar pelo código (`12` ou `#12`) |
+| POST | `/sala/:id/sair` | Sair da sala |
+| POST | `/jogo/baralho`, `/jogo/baralho/:codigo/comprar`, `/jogo/pontuacao` | Utilitários da Deck of Cards API e da pontuação |
+| GET | `/health` | Situação da API |
 
-1. **Apostas.** A fase abre quando um participante com saldo > 10 está com a mesa aberta, e dura 30s ou até todos apostarem. Se ninguém apostar, a mesa fica aguardando, e a primeira aposta abre a fase de novo.
-2. **Baralho e distribuição.** Cada rodada cria um baralho novo na Deck of Cards API (`rod_codigobaralho`). Cada jogador recebe 2 cartas; o dealer recebe 1 visível e 1 oculta (`car_visivel = 'N'`). Em uma única transação são gravados `tb_rodada`, `tb_aposta`, `tb_turno` e `tb_carta`, e a aposta é descontada do saldo. O dealer usa `par_id = NULL`.
-3. **Turnos.** Na ordem de entrada (`par_ordem`), cada jogador pede carta ou para, com 30s por decisão; se o tempo acabar, ele para. Estourar ou fazer 21 encerra a vez.
-4. **Dealer.** Revela a carta oculta e pede carta até ter 17 ou mais.
-5. **Resultado.** Em uma transação, atualiza `tur_status` (`Ganhou`/`Perdeu`/`Empatou`/`Estourou`), credita os pagamentos e grava `rod_dtfim`. Depois de 6s, abre a próxima rodada.
-
-Quem entra durante uma rodada joga só a partir da próxima. A carta oculta do dealer nunca é enviada antes da revelação. Se o servidor cair no meio de uma rodada, ao reiniciar a rodada é encerrada e as apostas são devolvidas.
+### WebSocket (Socket.IO)
 
 | Cliente → servidor | Servidor → clientes da sala |
 |---|---|
-| `sala:entrar { salaId }` | `mesa:estado`: estado completo (fase, prazo, jogadores, cartas, dealer, saldos) |
-| `rodada:apostar { valor }` | `mesa:evento { texto }`: histórico do que aconteceu |
-| `turno:pedir` / `turno:parar` | `erro { msg }`: só para quem fez uma ação inválida |
+| `sala:entrar { salaId }` | `mesa:estado`: estado completo da mesa |
+| `rodada:apostar { valor }` | `mesa:evento { texto }`: o que aconteceu |
+| `turno:pedir` / `turno:parar` | `mesa:historico`: últimos acontecimentos (ao entrar) |
+| | `erro { msg }`: ação inválida, só para quem a fez |
 
-Os tempos podem ser ajustados no `.env` (`TEMPO_APOSTAS_MS`, `TEMPO_VEZ_MS`, `TEMPO_RESULTADO_MS`, `TEMPO_CARTA_DEALER_MS`). `GET /sala/:id/estado` devolve o mesmo estado pela API REST.
+O servidor é a única fonte da verdade: valida a vez, o saldo e as apostas, e **nunca envia a carta oculta do dealer** antes da revelação.
 
-**Situações especiais tratadas:**
+---
 
-- **Entrou com a rodada em andamento:** acompanha a mesa e joga a partir da próxima rodada.
-- **Saiu da sala no meio da rodada:** a mão fica como `Parou`, a vez passa, e a aposta é resolvida normalmente contra o dealer.
-- **Fechou ou recarregou a página:** continua na sala. Ao voltar, recebe o estado atual e os últimos acontecimentos. Se era a vez dele, ainda pode jogar até o tempo acabar.
-- **Saldo de 10 ou menos:** não pode apostar e não trava a mesa, porque a fase de apostas não espera por ele. Para recomeçar com 1000 fichas, é só sair e entrar de novo na sala.
-- **Aposta durante a rodada** ou **ação fora da vez:** são recusadas pelo servidor.
+## Banco de dados
+
+Segue o modelo fornecido (`tb_usuario`, `tb_sala`, `tb_participante`, `tb_rodada`, `tb_aposta`, `tb_turno`, `tb_carta`).
+
+- O dealer é representado com **`par_id = NULL`** em `tb_turno` e `tb_carta`.
+- O código da sala é o próprio `sal_id`, porque o modelo não tem coluna de código.
+- `car_valor` guarda os pontos da carta (Ás = 11, figuras = 10), e o símbolo fica em `car_codigo`.
+- Operações em várias tabelas (início e resultado da rodada) rodam em **transação**.
+
+Ajustes no script fornecido:
+
+- `tb_turno.tur_status` recebeu **`'Parou'`** (o jogador parou) e **`'Empatou'`** (empate), exigidos pelas regras.
+- O script ficou compatível com **XAMPP/MariaDB**: sem `VISIBLE` nos índices, com collation `utf8mb4_general_ci` e criando o banco `fipp21`.
+- Para um banco criado com o script original, aplique `database/migracoes/001-tur-status-parou-empatou.sql`.
+
+---
+
+## Testes
 
 ```powershell
-npm run simular         # 3 jogadores numa rodada completa + conferência no banco (backend rodando)
-npm run simular:casos   # casos difíceis: estouro, entrar/sair no meio, saldo baixo, reconexão
+npm test                # 44 testes das regras do 21 (pontuação, dealer, pagamentos, apostas)
+npm run simular         # rodada completa com 3 jogadores pelo WebSocket + conferência no banco
+npm run simular:casos   # estouro, entrar/sair no meio, saldo baixo, reconexão na própria vez
 ```
 
-Para as simulações ficarem rápidas, rode o backend com tempos curtos: `TEMPO_APOSTAS_MS=4000 TEMPO_VEZ_MS=4000 TEMPO_RESULTADO_MS=1500 TEMPO_CARTA_DEALER_MS=100`.
-
-### Utilitários
-
-- `GET /health` — verifica a API.
-- `POST /jogo/baralho` — cria e embaralha um baralho pela Deck of Cards API.
-- `POST /jogo/baralho/:codigo/comprar` com `{ "quantidade": 2 }` — compra cartas daquele baralho.
-- `POST /jogo/pontuacao` com `{ "cartas": ["ACE", "KING"] }` — calcula a pontuação; o Ás vale 11 ou 1 para evitar estouro quando possível.
-- Socket.IO: evento `sala:entrar` com o código da sala; clientes recebem `sala:participantes` com a contagem conectada.
-
-## Banco
-
-O SQL fornecido está em `database/sql-fipp21.sql`, ajustado para importar tanto no XAMPP (MariaDB) quanto no MySQL 8. Quem já tinha o banco criado com o script original aplica `database/migracoes/001-tur-status-parou-empatou.sql`. A classe `database/database.js` lê a conexão do `.env`, usa um pool único e oferece `Database.transacao(...)` para operações em várias tabelas; não há credenciais fixas no código.
-
-Única alteração no modelo: `tb_turno.tur_status` recebeu os valores `'Parou'` (jogador parou/stand) e `'Empatou'` (push), que as regras do jogo exigem e o ENUM original não tinha (`migracoes/001-tur-status-parou-empatou.sql`). Persistência de salas e rodadas e regras completas do dealer também ficam para as próximas etapas.
-
+As simulações precisam do backend rodando. Para ficarem rápidas, rode o backend com tempos curtos (`TEMPO_APOSTAS_MS=4000 TEMPO_VEZ_MS=4000 TEMPO_RESULTADO_MS=1500 TEMPO_CARTA_DEALER_MS=100`) e passe o endereço dele, por exemplo `node scripts/simularCasos.js http://localhost:5001`.
