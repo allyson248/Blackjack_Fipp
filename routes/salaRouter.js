@@ -31,6 +31,12 @@ router.get('/:id', (req, res) => {
   ctrl.obter(req, res);
 });
 
+router.get('/:id/estado', (req, res) => {
+  // #swagger.tags = ['Sala']
+  // #swagger.summary = 'Estado atual da mesa: fase, jogadores, cartas visíveis, dealer e saldos (o mesmo do evento mesa:estado do WebSocket)'
+  ctrl.estado(req, res);
+});
+
 router.post('/:id/entrar', (req, res) => {
   // #swagger.tags = ['Sala']
   // #swagger.summary = 'Entra na sala pelo código (id). 201 = nova participação, 200 = já estava na sala'

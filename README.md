@@ -68,6 +68,32 @@ Funções puras, sem banco nem API: pontuação com o Ás valendo 1 ou 11, black
 npm test   # 44 testes em tests/regras21.test.js
 ```
 
+### Jogo em tempo real (WebSocket / Socket.IO)
+
+O motor fica em `controllers/mesaController.js`: uma mesa por sala, com as ações enfileiradas (uma de cada vez) e todo o andamento gravado no banco. O socket autentica pelo mesmo cookie JWT da API.
+
+Fluxo de cada rodada:
+
+1. **Apostas.** A fase abre quando um participante com saldo > 10 está com a mesa aberta, e dura 30s ou até todos apostarem. Se ninguém apostar, a mesa fica aguardando, e a primeira aposta abre a fase de novo.
+2. **Baralho e distribuição.** Cada rodada cria um baralho novo na Deck of Cards API (`rod_codigobaralho`). Cada jogador recebe 2 cartas; o dealer recebe 1 visível e 1 oculta (`car_visivel = 'N'`). Em uma única transação são gravados `tb_rodada`, `tb_aposta`, `tb_turno` e `tb_carta`, e a aposta é descontada do saldo. O dealer usa `par_id = NULL`.
+3. **Turnos.** Na ordem de entrada (`par_ordem`), cada jogador pede carta ou para, com 30s por decisão; se o tempo acabar, ele para. Estourar ou fazer 21 encerra a vez.
+4. **Dealer.** Revela a carta oculta e pede carta até ter 17 ou mais.
+5. **Resultado.** Em uma transação, atualiza `tur_status` (`Ganhou`/`Perdeu`/`Empatou`/`Estourou`), credita os pagamentos e grava `rod_dtfim`. Depois de 6s, abre a próxima rodada.
+
+Quem entra durante uma rodada joga só a partir da próxima. A carta oculta do dealer nunca é enviada antes da revelação. Se o servidor cair no meio de uma rodada, ao reiniciar a rodada é encerrada e as apostas são devolvidas.
+
+| Cliente → servidor | Servidor → clientes da sala |
+|---|---|
+| `sala:entrar { salaId }` | `mesa:estado`: estado completo (fase, prazo, jogadores, cartas, dealer, saldos) |
+| `rodada:apostar { valor }` | `mesa:evento { texto }`: histórico do que aconteceu |
+| `turno:pedir` / `turno:parar` | `erro { msg }`: só para quem fez uma ação inválida |
+
+Os tempos podem ser ajustados no `.env` (`TEMPO_APOSTAS_MS`, `TEMPO_VEZ_MS`, `TEMPO_RESULTADO_MS`, `TEMPO_CARTA_DEALER_MS`). `GET /sala/:id/estado` devolve o mesmo estado pela API REST.
+
+```powershell
+npm run simular   # simula 3 jogadores pelo WebSocket e confere o banco (backend precisa estar rodando)
+```
+
 ### Utilitários
 
 - `GET /health` — verifica a API.

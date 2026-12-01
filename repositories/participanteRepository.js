@@ -50,8 +50,15 @@ export default class ParticipanteRepository {
     return await this.#banco.ExecutaComandoNonQuery(sql, [participanteId]);
   }
 
-  async atualizarSaldo(participanteId, saldo) {
-    const sql = 'update tb_participante set par_saldo = ? where par_id = ?';
-    return await this.#banco.ExecutaComandoNonQuery(sql, [saldo, participanteId]);
+  // Desconta a aposta só se o participante ainda está na sala e tem saldo suficiente (operação atômica).
+  async debitar(participanteId, valor) {
+    const sql = `update tb_participante set par_saldo = par_saldo - ?
+                  where par_id = ? and par_dtsaida is null and par_saldo >= ?`;
+    return await this.#banco.ExecutaComandoNonQuery(sql, [valor, participanteId, valor]);
+  }
+
+  async creditar(participanteId, valor) {
+    const sql = 'update tb_participante set par_saldo = par_saldo + ? where par_id = ?';
+    return await this.#banco.ExecutaComandoNonQuery(sql, [valor, participanteId]);
   }
 }

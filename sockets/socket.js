@@ -1,22 +1,86 @@
-export default function configurarSockets(io) {
-  io.on('connection', (socket) => {
-    socket.on('sala:entrar', (codigoSala) => {
-      if (typeof codigoSala !== 'string' || !codigoSala.trim()) return;
-      const sala = codigoSala.trim().toUpperCase();
-      socket.join(sala);
-      io.to(sala).emit('sala:participantes', {
-        sala,
-        quantidade: io.sockets.adapter.rooms.get(sala)?.size ?? 0
-      });
-    });
+import mesas, { ErroJogo } from '../controllers/mesaController.js';
+import AutenticacaoMiddleware, { NOME_COOKIE } from '../middlewares/autenticacaoMiddleware.js';
+import ParticipanteRepository from '../repositories/participanteRepository.js';
 
-    socket.on('disconnecting', () => {
-      for (const sala of socket.rooms) {
-        if (sala !== socket.id) {
-          const quantidade = Math.max((io.sockets.adapter.rooms.get(sala)?.size ?? 1) - 1, 0);
-          io.to(sala).emit('sala:participantes', { sala, quantidade });
-        }
+function lerCookie(cabecalho, nome) {
+  for (const parte of String(cabecalho ?? '').split(';')) {
+    const [chave, ...valor] = parte.trim().split('=');
+    if (chave === nome) return decodeURIComponent(valor.join('='));
+  }
+  return null;
+}
+
+// Eventos do jogo (Socket.IO)
+//
+// Cliente -> servidor (todos aceitam um callback de confirmação: { ok, msg })
+//   sala:entrar     { salaId }   passa a acompanhar a mesa (precisa ser participante ativo)
+//   rodada:apostar  { valor }    aposta na fase de apostas (ou abre a fase, se a mesa está aguardando)
+//   turno:pedir                  pede carta (Hit) na sua vez
+//   turno:parar                  para (Stand) na sua vez
+//
+// Servidor -> clientes da sala
+//   mesa:estado     estado completo da mesa (fase, prazo, jogadores, cartas, dealer, saldos)
+//   mesa:evento     { texto }    mensagens do que aconteceu (para o histórico da mesa)
+//   erro            { msg }      só para quem tentou uma ação inválida
+export default function configurarSockets(io) {
+  mesas.configurar(io);
+  const auth = new AutenticacaoMiddleware();
+
+  // Autenticação: o mesmo cookie JWT httpOnly usado pela API REST.
+  io.use(async (socket, next) => {
+    const usuario = await auth.obterUsuarioPorToken(lerCookie(socket.handshake.headers.cookie, NOME_COOKIE));
+    if (!usuario) return next(new Error('nao-autenticado'));
+    socket.data.usuario = usuario;
+    return next();
+  });
+
+  io.on('connection', (socket) => {
+    const usuario = socket.data.usuario;
+
+    // Executa o handler e responde pelo callback; sem callback, erros vão no evento "erro".
+    const tratar = (handler) => async (dados, callback) => {
+      if (typeof dados === 'function') [dados, callback] = [{}, dados];
+      try {
+        await handler(dados ?? {});
+        if (typeof callback === 'function') callback({ ok: true });
+      } catch (erro) {
+        const msg = erro instanceof ErroJogo ? erro.message : 'Erro interno no servidor!';
+        if (!(erro instanceof ErroJogo)) console.log(erro);
+        if (typeof callback === 'function') callback({ ok: false, msg });
+        else socket.emit('erro', { msg });
       }
+    };
+
+    socket.on('sala:entrar', tratar(async ({ salaId }) => {
+      const id = Number(salaId);
+      if (!Number.isInteger(id) || id <= 0) throw new ErroJogo('Sala inválida.');
+
+      const participante = await new ParticipanteRepository().obterAtivo(id, usuario.id);
+      if (!participante) throw new ErroJogo('Você não está nesta sala. Entre pelo código primeiro.');
+
+      if (socket.data.salaId && socket.data.salaId !== id) {
+        socket.leave(mesas.nomeSala(socket.data.salaId));
+        mesas.desconectar(socket.data.salaId, usuario.id);
+      }
+      if (socket.data.salaId !== id) {
+        socket.join(mesas.nomeSala(id));
+        socket.data.salaId = id;
+        mesas.conectar(id, usuario.id);
+      }
+      socket.emit('mesa:estado', await mesas.estado(id));
+    }));
+
+    socket.on('rodada:apostar', tratar(({ valor }) =>
+      mesas.acao(socket.data.salaId, (mesa) => mesa.apostar(usuario.id, Number(valor)))));
+
+    socket.on('turno:pedir', tratar(() =>
+      mesas.acao(socket.data.salaId, (mesa) => mesa.pedir(usuario.id))));
+
+    socket.on('turno:parar', tratar(() =>
+      mesas.acao(socket.data.salaId, (mesa) => mesa.parar(usuario.id))));
+
+    socket.on('disconnect', () => {
+      if (socket.data.salaId) mesas.desconectar(socket.data.salaId, usuario.id);
     });
   });
 }

@@ -3,6 +3,7 @@ import ParticipanteEntity, { SALDO_INICIAL } from '../entities/participanteEntit
 import SalaEntity from '../entities/salaEntity.js';
 import ParticipanteRepository from '../repositories/participanteRepository.js';
 import SalaRepository from '../repositories/salaRepository.js';
+import mesas from './mesaController.js';
 
 // Aceita "12" ou "#12" (o código exibido para o usuário é o id da sala).
 function lerCodigoSala(valor) {
@@ -92,11 +93,25 @@ export default class SalaController {
       });
 
       if (!resultado) return res.status(404).json({ msg: 'Sala não encontrada! Confira o código.' });
+      if (resultado.novo) mesas.emitirEstado(id); // jogadores na mesa veem o novo participante
 
       return res.status(resultado.novo ? 201 : 200).json({
         sala: await this.#repoSala.obterPorId(id),
         participante: resultado.participante
       });
+    } catch (ex) {
+      console.log(ex);
+      return res.status(500).json({ msg: 'Erro interno no servidor!' });
+    }
+  }
+
+  // Estado atual da mesa (o mesmo enviado pelo WebSocket no evento mesa:estado).
+  async estado(req, res) {
+    try {
+      const id = lerCodigoSala(req.params.id);
+      if (!id) return res.status(400).json({ msg: 'Código de sala inválido!' });
+      if (!(await this.#repoSala.obterPorId(id))) return res.status(404).json({ msg: 'Sala não encontrada!' });
+      return res.status(200).json(await mesas.estado(id));
     } catch (ex) {
       console.log(ex);
       return res.status(500).json({ msg: 'Erro interno no servidor!' });
@@ -112,6 +127,7 @@ export default class SalaController {
       if (!participante) return res.status(400).json({ msg: 'Você não está nesta sala!' });
 
       await this.#repoParticipante.registrarSaida(participante.id);
+      await mesas.aoSair(id, participante.id, req.usuario.id);
       return res.status(200).json({ msg: 'Você saiu da sala!' });
     } catch (ex) {
       console.log(ex);

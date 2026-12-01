@@ -11,6 +11,7 @@ import usuarioRouter from './routes/usuarioRouter.js';
 import loginRouter from './routes/loginRouter.js';
 import salaRouter from './routes/salaRouter.js';
 import configurarSockets from './sockets/socket.js';
+import mesas from './controllers/mesaController.js';
 import swaggerUi from 'swagger-ui-express';
 
 const require = createRequire(import.meta.url);
@@ -52,4 +53,7 @@ app.use((erro, _req, res, _next) => {
 configurarSockets(io);
 
 const port = Number(process.env.PORT ?? 5000);
-server.listen(port, () => console.log(`FIPP21 backend em http://localhost:${port}`));
+// Rodadas que ficaram abertas por queda do servidor são encerradas com as apostas devolvidas.
+mesas.recuperarRodadasInterrompidas()
+  .catch((erro) => console.log('Não foi possível verificar rodadas interrompidas:', erro.message))
+  .finally(() => server.listen(port, () => console.log(`FIPP21 backend em http://localhost:${port}`)));
