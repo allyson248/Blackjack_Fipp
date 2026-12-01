@@ -2,6 +2,7 @@ import { Nunito } from "next/font/google";
 import "../public/template/css/sb-admin-2.min.css";
 import "../public/template/css/fontawesome-free/css/all.min.css";
 import "./globals.css";
+import "./mesa.css";
 import { Toaster } from "react-hot-toast";
 import { UsuarioProvider } from "./context/userContext";
 

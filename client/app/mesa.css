@@ -1,0 +1,248 @@
+/* Mesa do jogo. Animações seguindo as diretrizes de Emil Kowalski:
+   ease-out forte, durações curtas (< 300ms), nunca surgir de scale(0),
+   um único momento marcante (a virada da carta oculta do dealer) e respeito a prefers-reduced-motion. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --carta-largura: 76px;
+}
+
+.mesa-feltro {
+  position: relative;
+  min-height: 460px;
+  padding: 28px 20px 24px;
+  border-radius: 28px;
+  color: #fff;
+  background-color: var(--mesa);
+  background-image: radial-gradient(ellipse at 50% 35%, #1d9466 0%, var(--mesa) 48%, var(--mesa-escura) 100%);
+  box-shadow: inset 0 0 0 8px #0a3326, inset 0 0 0 10px rgba(224, 184, 79, 0.35), 0 12px 30px rgba(0, 0, 0, 0.18);
+}
+
+.mesa-aviso {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  font-size: 0.8rem;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.rotulo-mesa {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--dourado);
+  margin-bottom: 8px;
+}
+
+.area-dealer { text-align: center; margin-bottom: 18px; }
+
+/* ---------- Cartas ---------- */
+.mao {
+  display: flex;
+  justify-content: center;
+  min-height: calc(var(--carta-largura) * 1.39);
+  margin-bottom: 8px;
+}
+.mao-dealer { --carta-largura: 86px; }
+.mao-vazia {
+  align-self: center;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.carta {
+  width: var(--carta-largura);
+  aspect-ratio: 226 / 314;
+  perspective: 800px;
+  animation: carta-entra 260ms var(--ease-out) var(--atraso, 0ms) both;
+}
+/* cartas se sobrepõem como um leque */
+.carta + .carta { margin-left: calc(var(--carta-largura) * -0.42); }
+
+.carta-interior {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 520ms var(--ease-in-out);
+}
+.carta-oculta .carta-interior { transform: rotateY(180deg); }
+
+.carta-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  backface-visibility: hidden;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  user-select: none;
+}
+.carta-verso { transform: rotateY(180deg); }
+
+@keyframes carta-entra {
+  from { opacity: 0; transform: translateY(-14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.pontos {
+  display: inline-block;
+  min-width: 38px;
+  padding: 1px 10px;
+  border-radius: 14px;
+  font-weight: 800;
+  background: rgba(0, 0, 0, 0.35);
+  font-variant-numeric: tabular-nums;
+}
+.pontos-estouro { background: #c0392b; }
+
+.badge-dourado { background: var(--dourado); color: #2b2b2b; }
+
+/* ---------- Faixa da fase ---------- */
+.faixa-fase {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 560px;
+  margin: 0 auto 22px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.28);
+}
+.faixa-tempo { font-variant-numeric: tabular-nums; color: var(--dourado); }
+.faixa-progresso {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--dourado);
+  transition: width 250ms linear;
+}
+
+/* ---------- Assentos dos jogadores ---------- */
+.assentos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+.assento {
+  width: 180px;
+  padding: 12px 10px;
+  border-radius: 14px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.18);
+  border: 2px solid transparent;
+  transition: border-color 200ms ease, background-color 200ms ease, opacity 200ms ease;
+}
+.assento-eu { background: rgba(0, 0, 0, 0.28); }
+.assento-vez { border-color: var(--dourado); background: rgba(224, 184, 79, 0.12); }
+.assento-saiu { opacity: 0.55; }
+.assento-espera { width: 150px; }
+
+.assento-nome {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+.assento-voce {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #2b2b2b;
+  background: var(--dourado);
+  vertical-align: middle;
+}
+.assento-aposta { margin-top: 6px; font-size: 0.9rem; color: var(--dourado); }
+
+.resultado {
+  margin-top: 6px;
+  font-weight: 800;
+  animation: resultado-entra 240ms var(--ease-out) both;
+}
+.resultado-ganho { color: #7dffb0; }
+.resultado-perda { color: #ffb3a8; }
+.resultado-empate { color: #fff3c4; }
+
+@keyframes resultado-entra {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Painel de ações ---------- */
+.painel-acoes {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 16px;
+  text-align: center;
+  color: #fff;
+  background: var(--mesa-escura);
+}
+.painel-info { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; }
+.painel-titulo { font-weight: 700; margin-bottom: 12px; }
+.painel-dica { margin-top: 8px; font-size: 0.8rem; color: rgba(255, 255, 255, 0.6); }
+
+.ficha {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 3px dashed rgba(255, 255, 255, 0.75);
+  font-weight: 800;
+  color: #fff;
+  background: #1f6f9e;
+  transition: transform 160ms var(--ease-out), box-shadow 160ms ease;
+}
+.ficha:nth-child(2) { background: #2d8a4e; }
+.ficha:nth-child(3) { background: #8e3b9e; }
+.ficha:nth-child(4) { background: #b23a3a; }
+.ficha:nth-child(5) { background: #2b2b2b; }
+.ficha-tudo { background: var(--dourado) !important; color: #2b2b2b; font-size: 0.75rem; }
+.ficha-ativa { box-shadow: 0 0 0 3px var(--dourado); }
+
+.input-aposta { width: 110px; text-align: center; font-weight: 700; }
+
+.btn-acao { transition: transform 160ms var(--ease-out); }
+
+/* Feedback de toque em tudo que é pressionável */
+.ficha:active, .btn-acao:active:not(:disabled) { transform: scale(0.97); }
+
+/* ---------- Lateral ---------- */
+.ponto-status {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #c4c4c4;
+}
+.ponto-online { background: #1cc88a; }
+
+.historico { max-height: 320px; overflow-y: auto; }
+
+/* Foco visível para teclado */
+.ficha:focus-visible, .btn-acao:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+@media (max-width: 576px) {
+  :root { --carta-largura: 58px; }
+  .mao-dealer { --carta-largura: 66px; }
+  .assento { width: 150px; }
+  .mesa-feltro { padding: 20px 10px; border-radius: 18px; }
+}
+
+/* Menos movimento: mantém mudanças de opacidade/cor, remove deslocamentos e giros. */
+@media (prefers-reduced-motion: reduce) {
+  .carta { animation: carta-aparece 200ms ease both; }
+  .carta-interior { transition: none; }
+  .resultado { animation: none; }
+  .ficha:active, .btn-acao:active:not(:disabled) { transform: none; }
+}
+@keyframes carta-aparece { from { opacity: 0; } }

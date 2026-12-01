@@ -37,7 +37,19 @@ Next 16 + React 19, template SB Admin 2 (Bootstrap + FontAwesome), no mesmo padr
 - `proxy.js` é o middleware de navegação. Sem o cookie de login, `/salas` e `/sala/*` redirecionam para `/login`; já logado, `/login` e `/cadastro` vão para `/salas`.
 - `app/context/userContext.jsx` (Context API) guarda o usuário logado, carregado de `/login/cookie`, e oferece `logout()`.
 - `utils/apiClient.js` faz o fetch com `credentials: 'include'` e mostra os erros da API em toast.
-- Área pública: `/` (institucional), `/cadastro`, `/login`. Área restrita: `/salas` (criar sala, entrar por código, minhas salas, sair) e `/sala/[id]` (dados da sala, jogadores, entrar e sair).
+- Área pública: `/` (institucional), `/cadastro`, `/login`. Área restrita: `/salas` (criar sala, entrar por código, minhas salas, sair) e `/sala/[id]` (a mesa do jogo).
+- **Mesa em tempo real** (`app/components/mesa/`) conectada por WebSocket (`utils/socket.js`, cookie de login enviado com `withCredentials`). Mostra o dealer (carta oculta virada até a revelação), os assentos dos jogadores (cartas, pontos, aposta, status e resultado), a faixa da fase com contagem regressiva, o painel de ações (fichas para apostar, Pedir carta e Parar), os saldos e o histórico de acontecimentos. Todo o estado vem do servidor; a página só envia as ações.
+- Animações com CSS (`app/mesa.css`): cartas entrando em leque, a carta do dealer girando na revelação e o resultado aparecendo. São curtas, usam curvas ease-out e respeitam `prefers-reduced-motion`.
+
+### Testar sozinho com um bot
+
+Com o backend rodando, crie uma sala no navegador e coloque um bot para jogar com você:
+
+```powershell
+npm run bot -- <codigoDaSala> Robô
+```
+
+O bot aposta 20 por rodada e pede carta enquanto tiver menos de 15 pontos.
 
 ## Funcionalidades
 
