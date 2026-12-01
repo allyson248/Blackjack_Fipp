@@ -52,15 +52,15 @@ export default function Login() {
         <CartaoAcesso titulo="Entrar na plataforma" subtitulo="Acesse sua conta para criar ou entrar em salas">
             <form onSubmit={logar}>
                 <div className="form-group">
-                    <label>E-mail</label>
-                    <input ref={email} type="email" className="form-control" autoComplete="email" autoFocus />
+                    <label htmlFor="login-email">E-mail</label>
+                    <input ref={email} id="login-email" name="email" type="email" className="form-control" autoComplete="email" spellCheck={false} autoFocus />
                 </div>
                 <div className="form-group">
-                    <label>Senha</label>
-                    <input ref={senha} type="password" className="form-control" autoComplete="current-password" />
+                    <label htmlFor="login-senha">Senha</label>
+                    <input ref={senha} id="login-senha" name="senha" type="password" className="form-control" autoComplete="current-password" />
                 </div>
                 <button type="submit" disabled={enviando} className="btn btn-success btn-block">
-                    {enviando ? <i className="fas fa-spinner fa-spin"></i> : <><i className="fas fa-sign-in-alt mr-1"></i> Entrar</>}
+                    {enviando ? <i className="fas fa-spinner fa-spin" aria-hidden="true"></i> : <><i className="fas fa-sign-in-alt mr-1" aria-hidden="true"></i> Entrar</>}
                 </button>
             </form>
             <hr />

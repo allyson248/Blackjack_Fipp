@@ -2,12 +2,13 @@
 :root {
   --mesa-escura: #0b3d2e;
   --mesa: #136f4b;
-  --dourado: #e0b84f;
+  --dourado: #e0b84f;        /* preenchimentos (botões, bordas), com texto escuro por cima */
+  --dourado-texto: #ffd970;  /* texto dourado sobre o verde: contraste >= 4.5:1 */
 }
 
 .bg-mesa {
   background-color: var(--mesa);
-  background-image: radial-gradient(ellipse at center, #1a8a5f 0%, var(--mesa) 45%, var(--mesa-escura) 100%);
+  background-image: radial-gradient(ellipse at center, var(--mesa) 0%, #10603f 55%, var(--mesa-escura) 100%);
   background-size: cover;
 }
 
@@ -15,7 +16,8 @@
   background-image: linear-gradient(180deg, var(--mesa) 10%, var(--mesa-escura) 100%);
 }
 
-.text-dourado { color: var(--dourado) !important; }
+.text-dourado { color: var(--dourado-texto) !important; }
+.texto-suave { color: rgba(255, 255, 255, 0.82) !important; }
 
 .btn-dourado {
   background-color: var(--dourado);
@@ -33,7 +35,7 @@
   color: #fff;
 }
 .hero h1 { font-weight: 800; font-size: 3.2rem; }
-.hero .lead { color: rgba(255, 255, 255, 0.85); }
+.hero .lead { color: rgba(255, 255, 255, 0.9); }
 
 .hero-cartas { position: relative; height: 230px; }
 .hero-cartas img {
@@ -65,3 +67,34 @@
   .hero h1 { font-size: 2.2rem; }
   .hero-cartas { display: none; }
 }
+
+/* ---------- Ajustes da auditoria (Web Interface Guidelines) ---------- */
+h1, h2, h3, .h3, .h4, .h5 { text-wrap: balance; }
+
+/* toque: sem atraso de duplo toque em controles */
+button, a, .btn, input { touch-action: manipulation; }
+
+.numeros { font-variant-numeric: tabular-nums; }
+.min-w-0 { min-width: 0; }
+
+/* link para pular direto ao conteúdo (aparece ao navegar com Tab) */
+.pular-conteudo {
+  position: absolute;
+  left: 12px;
+  top: -48px;
+  z-index: 2000;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 700;
+  color: #1b1b1b;
+  background: var(--dourado);
+  transform: translateY(-60px);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pular-conteudo:focus { transform: translateY(60px); color: #1b1b1b; text-decoration: none; }
+
+/* foco visível em links e botões do tema */
+.btn:focus-visible, a:focus-visible { outline: 3px solid var(--dourado); outline-offset: 2px; }
+
+/* confirmação de ação destrutiva (BotaoConfirmar) */
+.botao-confirmando { background-color: #8b1e1e !important; border-color: #8b1e1e !important; color: #fff !important; }

@@ -20,7 +20,7 @@ export default function Home() {
         <div className="bg-white">
             <NavbarPublica></NavbarPublica>
 
-            <section className="hero bg-mesa">
+            <section id="conteudo" className="hero bg-mesa">
                 <div className="container">
                     <div className="row align-items-center">
                         <div className="col-lg-7">
@@ -34,8 +34,8 @@ export default function Home() {
                         </div>
                         <div className="col-lg-5">
                             <div className="hero-cartas">
-                                <img src="https://deckofcardsapi.com/static/img/AS.png" alt="Ás de espadas" />
-                                <img src="https://deckofcardsapi.com/static/img/KH.png" alt="Rei de copas" />
+                                <img src="https://deckofcardsapi.com/static/img/AS.png" alt="Ás de espadas" width={140} height={194} fetchPriority="high" />
+                                <img src="https://deckofcardsapi.com/static/img/KH.png" alt="Rei de copas" width={140} height={194} fetchPriority="high" />
                             </div>
                         </div>
                     </div>

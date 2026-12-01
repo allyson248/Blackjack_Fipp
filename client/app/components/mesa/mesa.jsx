@@ -7,7 +7,7 @@ import Assento from "./assento";
 import Carta from "./carta";
 import PainelAcoes from "./painelAcoes";
 import { fichas, STATUS } from "./rotulos";
-import useContagem from "./useContagem";
+import FaixaFase from "./faixaFase";
 
 // Mesa do jogo em tempo real. Todo o estado vem do servidor pelo WebSocket (evento mesa:estado);
 // a página só envia as ações do jogador (apostar, pedir, parar).
@@ -53,7 +53,6 @@ export default function Mesa({ salaId, usuarioId }) {
 
     const eu = estado?.participantes.find((p) => p.usuarioId === usuarioId) ?? null;
     const meuJogador = estado?.jogadores.find((j) => j.usuarioId === usuarioId) ?? null;
-    const contagem = useContagem(estado?.restanteMs ?? null, recebidoEm);
 
     // Aviso do resultado da rodada para o jogador.
     useEffect(() => {
@@ -76,24 +75,10 @@ export default function Mesa({ salaId, usuarioId }) {
     if (!estado) {
         return (
             <div className="mesa-feltro d-flex align-items-center justify-content-center">
-                <span className="text-white"><i className="fas fa-spinner fa-spin mr-2"></i>{conectado ? "Carregando a mesa..." : "Conectando à mesa..."}</span>
+                <span className="text-white"><i className="fas fa-spinner fa-spin mr-2" aria-hidden="true"></i>{conectado ? "Carregando a mesa…" : "Conectando à mesa…"}</span>
             </div>
         );
     }
-
-    const total = { apostas: estado.tempos.apostas, jogando: estado.tempos.vez, resultado: estado.tempos.resultado }[estado.fase];
-    const progresso = contagem != null && total ? Math.min(100, (contagem * 1000 / total) * 100) : 0;
-    const vezDe = estado.jogadores.find((j) => j.daVez);
-    const apostaram = estado.participantes.filter((p) => p.aposta != null).length;
-    const podemApostar = estado.participantes.filter((p) => p.podeJogar && p.conectado).length;
-
-    const banner = {
-        aguardando: { icone: "fa-coins", texto: "Mesa aguardando a primeira aposta" },
-        apostas: { icone: "fa-coins", texto: `Apostas abertas: ${apostaram} de ${podemApostar} já apostaram` },
-        jogando: { icone: "fa-user-clock", texto: vezDe ? `Vez de ${vezDe.nome}` : "Rodada em andamento" },
-        dealer: { icone: "fa-user-tie", texto: "Vez do dealer" },
-        resultado: { icone: "fa-flag-checkered", texto: `Rodada #${estado.rodadaId} encerrada` }
-    }[estado.fase];
 
     const dealerStatus = estado.dealer?.status && estado.dealer.status !== "Jogando" ? STATUS[estado.dealer.status] : null;
 
@@ -101,7 +86,7 @@ export default function Mesa({ salaId, usuarioId }) {
         <div className="row">
             <div className="col-xl-9 mb-4">
                 <div className="mesa-feltro">
-                    {!conectado && <div className="mesa-aviso"><i className="fas fa-wifi mr-1"></i> Reconectando...</div>}
+                    {!conectado && <div className="mesa-aviso"><i className="fas fa-wifi mr-1" aria-hidden="true"></i> Reconectando…</div>}
 
                     <section className="area-dealer" aria-label="Dealer">
                         <div className="rotulo-mesa">Dealer</div>
@@ -120,11 +105,7 @@ export default function Mesa({ salaId, usuarioId }) {
                         )}
                     </section>
 
-                    <div className="faixa-fase" role="status" aria-live="polite">
-                        <span><i className={`fas ${banner.icone} mr-2 text-dourado`}></i>{banner.texto}</span>
-                        {contagem != null && <span className="faixa-tempo">{contagem}s</span>}
-                        {contagem != null && <div className="faixa-progresso" style={{ width: `${progresso}%` }}></div>}
-                    </div>
+                    <FaixaFase estado={estado} recebidoEm={recebidoEm} />
 
                     <section className="assentos" aria-label="Jogadores da rodada">
                         {estado.jogadores.length > 0
@@ -133,8 +114,8 @@ export default function Mesa({ salaId, usuarioId }) {
                                 <div key={p.id} className={`assento assento-espera ${p.usuarioId === usuarioId ? "assento-eu" : ""}`}>
                                     <div className="assento-nome">{p.nome}{p.usuarioId === usuarioId && <span className="assento-voce">você</span>}</div>
                                     {p.aposta != null
-                                        ? <div className="assento-aposta"><i className="fas fa-coins"></i> {fichas(p.aposta)}</div>
-                                        : <div className="small text-white-50">{!p.conectado ? "fora da mesa" : p.podeJogar ? "apostando..." : "sem saldo"}</div>}
+                                        ? <div className="assento-aposta"><i className="fas fa-coins" aria-hidden="true"></i> {fichas(p.aposta)}</div>
+                                        : <div className="small texto-suave">{!p.conectado ? "fora da mesa" : p.podeJogar ? "apostando…" : "sem saldo"}</div>}
                                 </div>
                             ))}
                     </section>
@@ -151,17 +132,17 @@ export default function Mesa({ salaId, usuarioId }) {
             <div className="col-xl-3">
                 <div className="card shadow mb-4">
                     <div className="card-header py-3">
-                        <h6 className="m-0 font-weight-bold text-success"><i className="fas fa-users mr-1"></i> Na sala ({estado.participantes.length})</h6>
+                        <h6 className="m-0 font-weight-bold text-success"><i className="fas fa-users mr-1" aria-hidden="true"></i> Na sala ({estado.participantes.length})</h6>
                     </div>
                     <ul className="list-group list-group-flush">
                         {estado.participantes.map((p) => (
                             <li key={p.id} className="list-group-item d-flex justify-content-between align-items-center py-2">
-                                <span className="text-truncate" title={p.conectado ? "Na mesa" : "Fora da mesa"}>
+                                <span className="text-truncate min-w-0" title={p.conectado ? "Na mesa" : "Fora da mesa"}>
                                     <span className={`ponto-status ${p.conectado ? "ponto-online" : ""}`}></span>
                                     {p.nome}
                                     {p.usuarioId === usuarioId && <span className="badge badge-success ml-1">você</span>}
                                 </span>
-                                <span className="font-weight-bold text-gray-800 text-nowrap"><i className="fas fa-coins text-dourado mr-1"></i>{fichas(p.saldo)}</span>
+                                <span className="font-weight-bold text-gray-800 text-nowrap numeros"><i className="fas fa-coins text-dourado mr-1" aria-hidden="true"></i>{fichas(p.saldo)}</span>
                             </li>
                         ))}
                     </ul>
@@ -169,7 +150,7 @@ export default function Mesa({ salaId, usuarioId }) {
 
                 <div className="card shadow mb-4">
                     <div className="card-header py-3">
-                        <h6 className="m-0 font-weight-bold text-success"><i className="fas fa-history mr-1"></i> Acontecimentos</h6>
+                        <h6 className="m-0 font-weight-bold text-success"><i className="fas fa-history mr-1" aria-hidden="true"></i> Acontecimentos</h6>
                     </div>
                     <ul className="list-group list-group-flush historico">
                         {eventos.length === 0 && <li className="list-group-item small text-gray-600">Nada por enquanto.</li>}

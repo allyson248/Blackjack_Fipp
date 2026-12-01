@@ -18,10 +18,10 @@ export default function Carta({ carta, indice = 0 }) {
         <div className={`carta ${oculta ? "carta-oculta" : ""}`} style={{ "--atraso": `${indice * 60}ms` }}>
             <div className="carta-interior">
                 <img
-                    className="carta-face carta-verso" src={VERSO} draggable={false}
+                    className="carta-face carta-verso" src={VERSO} width={226} height={314} draggable={false}
                     alt={oculta ? "Carta virada para baixo" : ""} aria-hidden={!oculta}
                 />
-                {!oculta && <img className="carta-face carta-frente" src={carta.imagem} alt={nomeDaCarta(carta.codigo)} draggable={false} />}
+                {!oculta && <img className="carta-face carta-frente" src={carta.imagem} alt={nomeDaCarta(carta.codigo)} width={226} height={314} draggable={false} />}
             </div>
         </div>
     );

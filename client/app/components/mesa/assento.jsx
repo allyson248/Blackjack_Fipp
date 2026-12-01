@@ -22,13 +22,13 @@ export default function Assento({ jogador, souEu }) {
                         ? <span className="badge badge-dourado">Blackjack</span>
                         : <span className={`badge ${status.classe}`}>{jogador.daVez ? "Na vez" : status.texto}</span>}
                 </div>
-                <div className="assento-aposta"><i className="fas fa-coins"></i> {fichas(jogador.aposta)}</div>
+                <div className="assento-aposta"><i className="fas fa-coins" aria-hidden="true"></i> {fichas(jogador.aposta)}</div>
                 {resultado && (
                     <div className={`resultado ${jogador.resultado.lucro > 0 ? "resultado-ganho" : jogador.resultado.lucro < 0 ? "resultado-perda" : "resultado-empate"}`}>
                         {resultado}
                     </div>
                 )}
-                {jogador.saiu && <div className="small text-white-50">saiu da sala</div>}
+                {jogador.saiu && <div className="small texto-suave">saiu da sala</div>}
             </div>
         </div>
     );

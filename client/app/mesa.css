@@ -14,7 +14,7 @@
   border-radius: 28px;
   color: #fff;
   background-color: var(--mesa);
-  background-image: radial-gradient(ellipse at 50% 35%, #1d9466 0%, var(--mesa) 48%, var(--mesa-escura) 100%);
+  background-image: radial-gradient(ellipse at 50% 35%, var(--mesa) 0%, #10603f 55%, var(--mesa-escura) 100%);
   box-shadow: inset 0 0 0 8px #0a3326, inset 0 0 0 10px rgba(224, 184, 79, 0.35), 0 12px 30px rgba(0, 0, 0, 0.18);
 }
 
@@ -31,7 +31,7 @@
 .rotulo-mesa {
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--dourado);
+  color: var(--dourado-texto);
   margin-bottom: 8px;
 }
 
@@ -48,7 +48,7 @@
 .mao-vazia {
   align-self: center;
   font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .carta {
@@ -113,14 +113,17 @@
   font-weight: 700;
   background: rgba(0, 0, 0, 0.28);
 }
-.faixa-tempo { font-variant-numeric: tabular-nums; color: var(--dourado); }
+.faixa-tempo { font-variant-numeric: tabular-nums; color: var(--dourado-texto); }
 .faixa-progresso {
   position: absolute;
   left: 0;
   bottom: 0;
+  width: 100%;
   height: 3px;
   background: var(--dourado);
-  transition: width 250ms linear;
+  transform-origin: left center;
+  /* anima transform (compositor), não width */
+  transition: transform 250ms linear;
 }
 
 /* ---------- Assentos dos jogadores ---------- */
@@ -162,7 +165,7 @@
   background: var(--dourado);
   vertical-align: middle;
 }
-.assento-aposta { margin-top: 6px; font-size: 0.9rem; color: var(--dourado); }
+.assento-aposta { margin-top: 6px; font-size: 0.9rem; color: var(--dourado-texto); }
 
 .resultado {
   margin-top: 6px;
@@ -189,7 +192,7 @@
 }
 .painel-info { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; }
 .painel-titulo { font-weight: 700; margin-bottom: 12px; }
-.painel-dica { margin-top: 8px; font-size: 0.8rem; color: rgba(255, 255, 255, 0.6); }
+.painel-dica { margin-top: 8px; font-size: 0.8rem; color: rgba(255, 255, 255, 0.78); }
 
 .ficha {
   width: 52px;
@@ -207,6 +210,9 @@
 .ficha:nth-child(5) { background: #2b2b2b; }
 .ficha-tudo { background: var(--dourado) !important; color: #2b2b2b; font-size: 0.75rem; }
 .ficha-ativa { box-shadow: 0 0 0 3px var(--dourado); }
+@media (hover: hover) and (pointer: fine) {
+  .ficha:hover { transform: translateY(-2px); }
+}
 
 .input-aposta { width: 110px; text-align: center; font-weight: 700; }
 
@@ -243,6 +249,7 @@
   .carta { animation: carta-aparece 200ms ease both; }
   .carta-interior { transition: none; }
   .resultado { animation: none; }
-  .ficha:active, .btn-acao:active:not(:disabled) { transform: none; }
+  .ficha:active, .btn-acao:active:not(:disabled), .ficha:hover { transform: none; }
+  .faixa-progresso { transition: none; }
 }
 @keyframes carta-aparece { from { opacity: 0; } }

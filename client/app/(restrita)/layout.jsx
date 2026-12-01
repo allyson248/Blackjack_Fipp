@@ -25,7 +25,7 @@ export default function LayoutRestrito({ children }) {
     if (carregando || !usuario) {
         return (
             <div className="bg-mesa d-flex align-items-center justify-content-center" style={{ minHeight: "100vh" }}>
-                <i className="fas fa-spinner fa-spin fa-2x text-white"></i>
+                <i className="fas fa-spinner fa-spin fa-2x text-white" aria-hidden="true"></i>
             </div>
         );
     }
@@ -34,7 +34,7 @@ export default function LayoutRestrito({ children }) {
         <div id="wrapper">
             <ul className="navbar-nav bg-mesa sidebar sidebar-dark accordion" id="accordionSidebar">
                 <Link className="sidebar-brand d-flex align-items-center justify-content-center" href="/salas">
-                    <div className="sidebar-brand-icon"><i className="fas fa-gem text-dourado"></i></div>
+                    <div className="sidebar-brand-icon"><i className="fas fa-gem text-dourado" aria-hidden="true"></i></div>
                     <div className="sidebar-brand-text mx-3">FIPP<sup className="text-dourado">21</sup></div>
                 </Link>
 
@@ -42,7 +42,7 @@ export default function LayoutRestrito({ children }) {
 
                 <li className={`nav-item ${pathname.startsWith("/sala") ? "active" : ""}`}>
                     <Link className="nav-link" href="/salas">
-                        <i className="fas fa-fw fa-door-open"></i>
+                        <i className="fas fa-fw fa-door-open" aria-hidden="true"></i>
                         <span>Minhas salas</span>
                     </Link>
                 </li>
@@ -51,7 +51,7 @@ export default function LayoutRestrito({ children }) {
 
                 <li className="nav-item">
                     <Link className="nav-link" href="/">
-                        <i className="fas fa-fw fa-info-circle"></i>
+                        <i className="fas fa-fw fa-info-circle" aria-hidden="true"></i>
                         <span>Sobre a FIPP21</span>
                     </Link>
                 </li>
@@ -63,21 +63,21 @@ export default function LayoutRestrito({ children }) {
                         <ul className="navbar-nav ml-auto align-items-center">
                             <li className="nav-item mr-3">
                                 <span className="text-gray-700">
-                                    <i className="fas fa-user-circle mr-1 text-success"></i>{usuario.nome}
+                                    <i className="fas fa-user-circle mr-1 text-success" aria-hidden="true"></i>{usuario.nome}
                                 </span>
                             </li>
                             <div className="topbar-divider d-none d-sm-block"></div>
                             <li className="nav-item">
                                 <button className="btn btn-sm btn-outline-secondary" onClick={sair}>
-                                    <i className="fas fa-sign-out-alt mr-1"></i> Sair
+                                    <i className="fas fa-sign-out-alt mr-1" aria-hidden="true"></i> Sair
                                 </button>
                             </li>
                         </ul>
                     </nav>
 
-                    <div className="container-fluid">
+                    <main id="conteudo" className="container-fluid">
                         {children}
-                    </div>
+                    </main>
                 </div>
 
                 <footer className="sticky-footer bg-white">

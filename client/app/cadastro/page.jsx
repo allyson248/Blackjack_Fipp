@@ -62,25 +62,25 @@ export default function Cadastro() {
         <CartaoAcesso titulo="Criar conta" subtitulo="Todo jogador começa cada sala com 1000 fichas">
             <form onSubmit={cadastrar}>
                 <div className="form-group">
-                    <label>Nome</label>
-                    <input ref={nome} type="text" className="form-control" maxLength={100} autoComplete="name" autoFocus />
+                    <label htmlFor="cad-nome">Nome</label>
+                    <input ref={nome} id="cad-nome" name="nome" type="text" className="form-control" maxLength={100} autoComplete="name" autoFocus />
                 </div>
                 <div className="form-group">
-                    <label>E-mail</label>
-                    <input ref={email} type="email" className="form-control" maxLength={100} autoComplete="email" />
+                    <label htmlFor="cad-email">E-mail</label>
+                    <input ref={email} id="cad-email" name="email" type="email" className="form-control" maxLength={100} autoComplete="email" spellCheck={false} />
                 </div>
                 <div className="form-row">
                     <div className="form-group col-md-6">
-                        <label>Senha</label>
-                        <input ref={senha} type="password" className="form-control" autoComplete="new-password" />
+                        <label htmlFor="cad-senha">Senha</label>
+                        <input ref={senha} id="cad-senha" name="senha" type="password" className="form-control" autoComplete="new-password" />
                     </div>
                     <div className="form-group col-md-6">
-                        <label>Confirmar senha</label>
-                        <input ref={confirmacao} type="password" className="form-control" autoComplete="new-password" />
+                        <label htmlFor="cad-confirmacao">Confirmar senha</label>
+                        <input ref={confirmacao} id="cad-confirmacao" name="confirmacao" type="password" className="form-control" autoComplete="new-password" />
                     </div>
                 </div>
                 <button type="submit" disabled={enviando} className="btn btn-success btn-block">
-                    {enviando ? <i className="fas fa-spinner fa-spin"></i> : <><i className="fas fa-user-plus mr-1"></i> Criar conta</>}
+                    {enviando ? <i className="fas fa-spinner fa-spin" aria-hidden="true"></i> : <><i className="fas fa-user-plus mr-1" aria-hidden="true"></i> Criar conta</>}
                 </button>
             </form>
             <hr />

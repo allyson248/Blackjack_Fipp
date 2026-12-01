@@ -18,16 +18,16 @@ export default function PainelAcoes({ estado, eu, meuJogador, enviando, onAposta
         if (!eu.podeJogar) {
             return (
                 <div className="painel-acoes painel-info">
-                    <i className="fas fa-ban mr-2"></i>Seu saldo ({fichas(eu.saldo)}) não é suficiente: é preciso ter mais de 10 fichas para jogar.
-                    <span className="ml-1 text-white-50">Saia da sala e entre de novo para recomeçar com 1000 fichas.</span>
+                    <i className="fas fa-ban mr-2" aria-hidden="true"></i>Seu saldo ({fichas(eu.saldo)}) não é suficiente: é preciso ter mais de 10 fichas para jogar.
+                    <span className="ml-1 texto-suave">Saia da sala e entre de novo para recomeçar com 1000 fichas.</span>
                 </div>
             );
         }
         if (eu.aposta != null) {
             return (
                 <div className="painel-acoes painel-info">
-                    <i className="fas fa-check-circle text-dourado mr-2"></i>
-                    Aposta de <strong className="mx-1">{fichas(eu.aposta)}</strong> confirmada. Aguardando os outros jogadores...
+                    <i className="fas fa-check-circle text-dourado mr-2" aria-hidden="true"></i>
+                    Aposta de <strong className="mx-1">{fichas(eu.aposta)}</strong> confirmada. Aguardando os outros jogadores…
                 </div>
             );
         }
@@ -44,10 +44,10 @@ export default function PainelAcoes({ estado, eu, meuJogador, enviando, onAposta
                     <input
                         type="number" min={10} max={maximo} step={1} value={Number.isNaN(valor) ? "" : valor}
                         onChange={(e) => setValor(parseInt(e.target.value, 10))}
-                        className="form-control input-aposta" aria-label="Valor da aposta"
+                        className="form-control input-aposta" name="aposta" autoComplete="off" aria-label="Valor da aposta"
                     />
                     <button type="submit" disabled={!valido || enviando} className="btn btn-dourado btn-acao">
-                        {enviando ? <i className="fas fa-spinner fa-spin"></i> : "Apostar"}
+                        {enviando ? <i className="fas fa-spinner fa-spin" aria-hidden="true"></i> : "Apostar"}
                     </button>
                 </div>
                 <div className="painel-dica">Mínimo 10, máximo {fichas(maximo)} (seu saldo)</div>
@@ -56,14 +56,14 @@ export default function PainelAcoes({ estado, eu, meuJogador, enviando, onAposta
     }
 
     if (fase === "jogando") {
-        if (!meuJogador) return <div className="painel-acoes painel-info"><i className="fas fa-hourglass-half mr-2"></i>Rodada em andamento. Você entra na próxima rodada.</div>;
+        if (!meuJogador) return <div className="painel-acoes painel-info"><i className="fas fa-hourglass-half mr-2" aria-hidden="true"></i>Rodada em andamento. Você entra na próxima rodada.</div>;
         if (meuJogador.daVez) {
             return (
                 <div className="painel-acoes">
                     <div className="painel-titulo">Sua vez! Você tem <strong>{meuJogador.pontuacao}</strong> pontos.</div>
                     <div className="d-flex justify-content-center" style={{ gap: 12 }}>
-                        <button disabled={enviando} onClick={onPedir} className="btn btn-dourado btn-acao btn-lg"><i className="fas fa-plus mr-2"></i>Pedir carta</button>
-                        <button disabled={enviando} onClick={onParar} className="btn btn-light btn-acao btn-lg"><i className="fas fa-hand-paper mr-2"></i>Parar</button>
+                        <button disabled={enviando} onClick={onPedir} className="btn btn-dourado btn-acao btn-lg"><i className="fas fa-plus mr-2" aria-hidden="true"></i>Pedir carta</button>
+                        <button disabled={enviando} onClick={onParar} className="btn btn-light btn-acao btn-lg"><i className="fas fa-hand-paper mr-2" aria-hidden="true"></i>Parar</button>
                     </div>
                 </div>
             );
@@ -71,10 +71,10 @@ export default function PainelAcoes({ estado, eu, meuJogador, enviando, onAposta
         if (meuJogador.status !== "Jogando") {
             return <div className="painel-acoes painel-info">Você terminou com <strong className="mx-1">{meuJogador.pontuacao}</strong> pontos. Aguardando {vezDe ? vezDe.nome : "os outros jogadores"}...</div>;
         }
-        return <div className="painel-acoes painel-info"><i className="fas fa-hourglass-half mr-2"></i>Aguardando a vez de {vezDe?.nome ?? "outro jogador"}...</div>;
+        return <div className="painel-acoes painel-info"><i className="fas fa-hourglass-half mr-2" aria-hidden="true"></i>Aguardando a vez de {vezDe?.nome ?? "outro jogador"}...</div>;
     }
 
-    if (fase === "dealer") return <div className="painel-acoes painel-info"><i className="fas fa-user-tie mr-2"></i>O dealer está jogando...</div>;
+    if (fase === "dealer") return <div className="painel-acoes painel-info"><i className="fas fa-user-tie mr-2" aria-hidden="true"></i>O dealer está jogando…</div>;
 
     if (fase === "resultado") {
         if (!meuJogador?.resultado) return <div className="painel-acoes painel-info">Rodada encerrada. A próxima começa em instantes.</div>;
@@ -84,7 +84,7 @@ export default function PainelAcoes({ estado, eu, meuJogador, enviando, onAposta
                 {lucro > 0 ? <>Você ganhou <strong className="text-dourado mx-1">+{fichas(lucro)}</strong> fichas!</>
                     : lucro === 0 ? <>Empate: sua aposta foi devolvida.</>
                     : <>Você perdeu <strong className="mx-1">{fichas(meuJogador.aposta)}</strong> fichas.</>}
-                <span className="ml-2 text-white-50">Próxima rodada em instantes.</span>
+                <span className="ml-2 texto-suave">Próxima rodada em instantes.</span>
             </div>
         );
     }
