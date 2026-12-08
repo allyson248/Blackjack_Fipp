@@ -135,7 +135,7 @@ export default function MinhasSalas() {
                                         </>
                                         :
                                         <button disabled={processando} onClick={() => entrarNaSala(sala.id)} className="botao-salao botao-salao-principal botao-salao-pequeno">
-                                            Sentar
+                                            Entrar
                                         </button>
                                     }
                                 </span>

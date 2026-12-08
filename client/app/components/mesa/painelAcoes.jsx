@@ -1,6 +1,7 @@
 'use client'
 import { tocar } from "@/utils/sons";
 import { useEffect, useRef } from "react";
+import BotaoConfirmar from "../botaoConfirmar";
 import { Ficha, FICHAS_DA_BANDEJA } from "./fichas";
 import { fichas } from "./rotulos";
 import useContagem from "./useContagem";
@@ -14,10 +15,11 @@ const Tecla = ({ children }) => <kbd className="tecla" aria-hidden="true">{child
 // Cada clique numa ficha SOMA o valor dela à aposta (50 + 50 = 100).
 export default function PainelAcoes({
     estado, recebidoEm, eu, meuJogador, enviando, valorPendente, ultimaAposta,
-    onAdicionarFicha, onRepetir, onTudo, onLimpar, onApostar
+    onAdicionarFicha, onRepetir, onAllIn, onLimpar, onApostar
 }) {
     const contagem = useContagem(estado.restanteMs, recebidoEm);
     const avisou = useRef(null);
+    const refAllIn = useRef(null);
 
     const apostando = (estado.fase === "aguardando" || estado.fase === "apostas") && eu?.podeJogar && eu?.aposta == null;
     const minhaVez = estado.fase === "jogando" && meuJogador?.daVez;
@@ -81,7 +83,13 @@ export default function PainelAcoes({
                             Repetir {fichas(ultimaAposta)} <Tecla>R</Tecla>
                         </button>
                     )}
-                    <button type="button" className="botao-mesa botao-secundario" onClick={(e) => onTudo(maximo, e.currentTarget)} disabled={enviando || valorPendente === maximo}>Tudo</button>
+                    {/* All In: todas as fichas vão para a mesa e a aposta é confirmada (pede um segundo clique) */}
+                    <span ref={refAllIn} className="d-inline-flex">
+                        <BotaoConfirmar className="botao-mesa botao-all-in" disabled={enviando}
+                            onConfirmar={() => onAllIn(maximo, refAllIn.current)} textoConfirmar={`Apostar ${fichas(maximo)}?`}>
+                            All In
+                        </BotaoConfirmar>
+                    </span>
                     <button type="button" className="botao-mesa botao-secundario" onClick={onLimpar} disabled={enviando || valorPendente === 0}>Limpar</button>
                     <button type="button" className="botao-mesa botao-principal" onClick={onApostar} disabled={!valido || enviando} title="Atalho: Enter">
                         {enviando ? <i className="fas fa-spinner fa-spin" aria-hidden="true"></i> : <>Apostar <Tecla>Enter</Tecla></>}

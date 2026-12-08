@@ -14,6 +14,7 @@ import { Ficha } from "./fichas";
 import ImpressaoFeltro from "./impressaoFeltro";
 import PainelAcoes from "./painelAcoes";
 import PainelLateral from "./painelLateral";
+import ResultadoRodada from "./resultadoRodada";
 import { fichas, STATUS } from "./rotulos";
 import { voarFichas } from "./voo";
 
@@ -76,6 +77,7 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
     const [ultimaAposta, setUltimaAposta] = useState(null);
     const [reacoes, setReacoes] = useState(() => new Map()); // usuarioId -> { emoji, id }
     const [historicoRodadas, setHistoricoRodadas] = useState([]);
+    const [avisoResultado, setAvisoResultado] = useState(null); // resultado da rodada no meio da tela
 
     const chaveUltimaAposta = `fipp21:ultima-aposta:${salaId}`;
 
@@ -255,11 +257,29 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
         if (estado?.fase !== "resultado" || !meuJogador?.resultado) return;
         if (ultimaRodadaNotificada.current === estado.rodadaId) return;
         ultimaRodadaNotificada.current = estado.rodadaId;
-        const { lucro } = meuJogador.resultado;
-        if (lucro > 0) { toast.success(`Você ganhou +${fichas(lucro)} fichas!`); tocar("vitoria", 450); }
-        else if (lucro === 0) toast("Empate: aposta devolvida.", { icon: "🤝" });
-        else { toast(`Você perdeu ${fichas(meuJogador.aposta)} fichas.`, { icon: "🃏" }); tocar("derrota", 300); }
+        const { lucro, pagamento, status } = meuJogador.resultado;
+        setAvisoResultado({
+            rodadaId: estado.rodadaId, status, lucro, pagamento,
+            aposta: meuJogador.aposta,
+            pontos: meuJogador.pontuacao,
+            blackjack: meuJogador.blackjackNatural,
+            dealerPontos: estado.dealer?.pontuacao,
+            dealerEstourou: estado.dealer?.status === "Estourou",
+            saldo: eu?.saldo ?? null
+        });
+        if (lucro > 0) tocar("vitoria", 450);
+        else if (lucro < 0) tocar("derrota", 300);
     }, [estado?.fase, estado?.rodadaId]);
+
+    // O aviso some sozinho quando a fase de resultado acaba.
+    useEffect(() => {
+        if (estado && estado.fase !== "resultado") setAvisoResultado(null);
+    }, [estado?.fase]);
+
+    const fecharResultado = useCallback(() => {
+        setAvisoResultado(null);
+        if (socketRef.current) emitir(socketRef.current, "rodada:proxima");
+    }, []);
 
     // ---------------- Ações ----------------
     async function enviar(evento, dados) {
@@ -287,6 +307,18 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
             setPendentes([]);
             setUltimaAposta(valor);
             localStorage.setItem(chaveUltimaAposta, String(valor));
+        }
+    }
+
+    // All In: as fichas que faltam voam até o círculo e a aposta do saldo inteiro é enviada na hora.
+    async function allIn(maximo, origem) {
+        const resto = maximo - valorPendente;
+        if (resto > 0) adicionarFicha(resto, origem, 6);
+        const resposta = await enviar("rodada:apostar", { valor: maximo });
+        if (resposta.ok) {
+            setPendentes([]);
+            setUltimaAposta(maximo);
+            localStorage.setItem(chaveUltimaAposta, String(maximo));
         }
     }
 
@@ -378,6 +410,10 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
                 <div className="mesa-principal">
                     <div className="mesa-barra">
                         {imersiva && <span className="mesa-titulo">{titulo}</span>}
+                        {/* fora do feltro: assim não fica por cima dos botões Pedir/Parar */}
+                        {assistindo.length > 0 && (
+                            <p className="assistindo"><i className="fas fa-eye mr-1" aria-hidden="true"></i>Assistindo esta rodada: {assistindo.map((p) => (p.usuarioId === usuarioId ? "você" : p.nome)).join(", ")}</p>
+                        )}
                         <div className="reacoes" role="group" aria-label="Reações rápidas">
                             {REACOES.map((emoji) => (
                                 <button key={emoji} type="button" className="botao-reacao" onClick={() => reagir(emoji)} aria-label={`Reagir com ${emoji}`}>{emoji}</button>
@@ -452,9 +488,6 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
                                 />
                             ) : <div key={`vazio${passo}`} className="assento assento-livre" style={estilo} aria-hidden="true"></div>)}
                         </section>
-                        {assistindo.length > 0 && (
-                            <p className="assistindo">Assistindo esta rodada: {assistindo.map((p) => (p.usuarioId === usuarioId ? "você" : p.nome)).join(", ")}</p>
-                        )}
                     </div>
 
                     <PainelAcoes
@@ -462,7 +495,7 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
                         valorPendente={valorPendente} ultimaAposta={ultimaAposta}
                         onAdicionarFicha={(valor, origem) => adicionarFicha(valor, origem)}
                         onRepetir={repetir}
-                        onTudo={(maximo, origem) => { const resto = maximo - valorPendente; if (resto > 0) adicionarFicha(resto, origem, 4); }}
+                        onAllIn={allIn}
                         onLimpar={() => setPendentes([])}
                         onApostar={apostar}
                     />
@@ -474,6 +507,7 @@ export default function Mesa({ salaId, usuarioId, titulo }) {
                     </aside>
                 )}
             </div>
+            {avisoResultado && <ResultadoRodada key={avisoResultado.rodadaId} resultado={avisoResultado} onFechar={fecharResultado} />}
         </ContextoMesa.Provider>
     );
 }

@@ -17,7 +17,10 @@ export const TEMPOS = Object.freeze({
   apostas: tempo('TEMPO_APOSTAS_MS', 30000),     // fase de apostas
   vez: tempo('TEMPO_VEZ_MS', 30000),             // decisão de cada jogador (esgotou = parar)
   resultado: tempo('TEMPO_RESULTADO_MS', 6000),  // exibição do resultado antes da próxima rodada
-  cartaDealer: tempo('TEMPO_CARTA_DEALER_MS', 900) // intervalo entre as cartas do dealer (animação)
+  cartaDealer: tempo('TEMPO_CARTA_DEALER_MS', 900), // intervalo entre as cartas do dealer (animação)
+  // Só um jogador contra o dealer: ninguém precisa acompanhar os outros, então a mesa anda mais rápido.
+  resultadoSolo: tempo('TEMPO_RESULTADO_SOLO_MS', 4000),
+  cartaDealerSolo: tempo('TEMPO_CARTA_DEALER_SOLO_MS', 550)
 });
 
 export const FASES = Object.freeze({
@@ -45,6 +48,8 @@ class Mesa {
   dealer = null;         // { turno, mao, revelado }
   vez = -1;              // índice em jogadores de quem está jogando
   historico = [];        // últimos acontecimentos (enviados a quem entra ou recarrega a página)
+  prontos = new Set();   // usuarioId de quem clicou em "Próxima rodada" na fase de resultado
+  tempoResultado = TEMPOS.resultado;
 
   #ctrl;
   #timer = null;
@@ -130,8 +135,10 @@ class Mesa {
     this.apostas.set(participante.id, { valor, participante });
     this.#evento(`${participante.usuario.nome} apostou ${valor}.`);
 
-    if (await this.#todosApostaram()) await this.#fecharApostas();
-    else await this.#emitir();
+    // Todos apostaram: a rodada começa logo em seguida, na fila da mesa. A aposta é confirmada
+    // na hora, sem esperar a Deck of Cards API (que pode demorar alguns segundos).
+    if (await this.#todosApostaram()) this.#agendar(0, () => this.#fecharApostas());
+    await this.#emitir();
   }
 
   async #todosApostaram() {
@@ -141,6 +148,7 @@ class Mesa {
 
   // Fecha as apostas: baralho novo, distribuição e gravação da rodada (uma transação).
   async #fecharApostas() {
+    if (this.fase !== FASES.APOSTAS) return; // já foi fechada (ex.: timer e saída de jogador ao mesmo tempo)
     this.#cancelarTimer();
     const idsAtivos = new Set((await this.#participantesAtivos()).map((p) => p.id));
     const apostas = [...this.apostas.values()]
@@ -163,8 +171,11 @@ class Mesa {
       cartas = (await repoBaralho.comprarCartas(baralho.codigo, apostas.length * 2 + 2)).cartas;
     } catch (erro) {
       console.log(erro);
+      // Nada foi descontado ainda: as apostas são descartadas para que todos possam apostar de novo
+      // (sem isso a tela ficava em "aposta na mesa, aguardando…" para sempre).
+      this.apostas.clear();
       this.fase = FASES.AGUARDANDO;
-      this.#evento('Não foi possível obter o baralho na Deck of Cards API. Apostem novamente para tentar outra vez.');
+      this.#evento('A Deck of Cards API não respondeu e a rodada não começou. Nenhuma ficha foi descontada: apostem novamente.');
       await this.#emitir();
       return;
     }
@@ -237,8 +248,9 @@ class Mesa {
       });
     } catch (erro) {
       if (!(erro instanceof ErroJogo)) console.log(erro);
+      this.apostas.clear(); // a transação foi desfeita: ninguém perdeu fichas
       this.fase = FASES.AGUARDANDO;
-      this.#evento('Não foi possível iniciar a rodada. Apostem novamente.');
+      this.#evento('Não foi possível iniciar a rodada. Nenhuma ficha foi descontada: apostem novamente.');
       await this.#emitir();
       return;
     }
@@ -373,9 +385,10 @@ class Mesa {
     this.#evento(`Dealer revela a carta oculta: ${mao.pontuacao} pontos.`);
     await this.#emitir();
 
+    const intervalo = this.jogadores.length === 1 ? TEMPOS.cartaDealerSolo : TEMPOS.cartaDealer;
     // Regra fixa: pede com 16 ou menos, para com 17 ou mais.
     while (dealerDevePedir(mao)) {
-      await esperar(TEMPOS.cartaDealer);
+      await esperar(intervalo);
       const { cartas: [carta] } = await new BaralhoRepository().comprarCartas(this.rodada.codigoBaralho, 1);
       carta.ordem = mao.cartas.length + 1;
       carta.participanteId = null;
@@ -389,7 +402,7 @@ class Mesa {
     this.dealer.turno.somaCartas = mao.pontuacao;
     this.dealer.turno.status = mao.estourou ? STATUS.ESTOUROU : STATUS.PAROU;
     this.#evento(mao.estourou ? `Dealer ESTOUROU com ${mao.pontuacao}!` : `Dealer parou com ${mao.pontuacao}.`);
-    await esperar(TEMPOS.cartaDealer);
+    await esperar(intervalo);
     await this.#resolver();
   }
 
@@ -415,12 +428,27 @@ class Mesa {
       jogador.resultado = { status, pagamento, lucro: pagamento - jogador.aposta };
     }
     this.fase = FASES.RESULTADO;
+    this.prontos.clear();
+    this.tempoResultado = this.jogadores.length === 1 ? TEMPOS.resultadoSolo : TEMPOS.resultado;
     this.#evento(`Rodada #${this.rodada.id} encerrada.`);
-    this.#agendar(TEMPOS.resultado, () => this.#encerrarResultado());
+    this.#agendar(this.tempoResultado, () => this.#encerrarResultado());
     await this.#emitir();
   }
 
+  // "Próxima rodada": quando todos os jogadores com a mesa aberta pedirem, o resultado termina na hora.
+  async proximaRodada(usuarioId) {
+    if (this.fase !== FASES.RESULTADO) return;
+    this.prontos.add(usuarioId);
+    const conectados = this.#ctrl.conectados(this.salaId);
+    const naMesa = this.jogadores.filter((j) => !j.saiu && conectados.has(j.usuarioId));
+    if (naMesa.every((j) => this.prontos.has(j.usuarioId))) {
+      this.#cancelarTimer();
+      await this.#encerrarResultado();
+    }
+  }
+
   async #encerrarResultado() {
+    if (this.fase !== FASES.RESULTADO) return;
     this.fase = FASES.AGUARDANDO;
     this.prazo = null;
     await this.verificarInicio();
@@ -446,6 +474,8 @@ class Mesa {
     }
     this.#cancelarTimer();
     this.fase = FASES.RESULTADO;
+    this.prontos.clear();
+    this.tempoResultado = TEMPOS.resultado;
     this.#agendar(TEMPOS.resultado, () => this.#encerrarResultado());
     await this.#emitir();
   }
@@ -507,7 +537,7 @@ class Mesa {
       salaId: this.salaId,
       fase: this.fase,
       restanteMs: this.prazo ? Math.max(0, this.prazo - Date.now()) : null,
-      tempos: { apostas: TEMPOS.apostas, vez: TEMPOS.vez, resultado: TEMPOS.resultado },
+      tempos: { apostas: TEMPOS.apostas, vez: TEMPOS.vez, resultado: this.tempoResultado },
       rodadaId: this.rodada?.id ?? null,
       vez: this.jogadorDaVez?.participanteId ?? null,
       participantes: participantes.map((p) => ({

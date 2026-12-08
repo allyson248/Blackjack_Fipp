@@ -258,7 +258,8 @@
 .assento-eu .assento-nome { color: var(--latao-texto); }
 .assento-saldo { font-size: 0.78rem; color: rgba(255, 255, 255, 0.82); }
 
-.assistindo { margin: 26px 0 0; text-align: center; font-size: 0.85rem; color: rgba(255, 255, 255, 0.82); }
+.assistindo { margin: 0; font-size: 0.85rem; font-weight: 600; color: #5b4a3e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mesa-imersiva .assistindo { color: rgba(255, 255, 255, 0.82); }
 
 /* ---------- Avatar ---------- */
 .avatar {
@@ -457,6 +458,10 @@
 .botao-mesa:active:not(:disabled) { transform: scale(0.97); }
 .botao-principal { color: #1b1206; border-color: #a77d2a; background: linear-gradient(#ecc96f, #c99b3c); }
 .botao-principal:hover:not(:disabled) { background: linear-gradient(#f4d684, #d4a647); }
+/* All In: vermelho de ficha de cassino com aro marfim, para não ser confundido com "Apostar" */
+.botao-all-in { color: #fff; font-weight: 800; border-color: #f3ecdc; background: linear-gradient(#d23a2f, #8f1d16); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
+.botao-all-in:hover:not(:disabled) { background: linear-gradient(#e04a3e, #a3241b); }
+.botao-all-in.botao-confirmando { background: var(--marfim) !important; color: #8f1d16 !important; border-color: #d23a2f !important; }
 .botao-secundario { color: var(--marfim); border-color: rgba(217, 180, 90, 0.55); background-color: rgba(255, 255, 255, 0.06); }
 .botao-secundario:hover:not(:disabled) { background-color: rgba(255, 255, 255, 0.13); border-color: var(--latao); }
 .botao-grande { padding: 12px 26px; font-size: 1.05rem; }

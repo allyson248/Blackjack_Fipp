@@ -16,8 +16,9 @@ e o navegador passa a enviá-lo nas rotas protegidas (Sala, Jogo e \`GET /login/
 |---|---|
 | \`sala:entrar { salaId }\` | \`mesa:estado\` - estado completo da mesa |
 | \`rodada:apostar { valor }\` | \`mesa:evento { texto }\` - o que aconteceu |
-| \`turno:pedir\` / \`turno:parar\` | \`mesa:historico\` - últimos acontecimentos (ao entrar) |
-| | \`erro { msg }\` - ação inválida |
+| \`turno:pedir\` / \`turno:parar\` / \`turno:dobrar\` | \`mesa:historico\` - últimos acontecimentos (ao entrar) |
+| \`rodada:proxima\` - "Próxima rodada" no resultado | \`mesa:reacao { usuarioId, emoji }\` - reação |
+| \`mesa:reagir { emoji }\` | \`erro { msg }\` - ação inválida |
 
 O estado da mesa também pode ser consultado em \`GET /sala/{id}/estado\`.`
   },

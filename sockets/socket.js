@@ -22,6 +22,7 @@ function lerCookie(cabecalho, nome) {
 //   turno:pedir                  pede carta (Hit) na sua vez
 //   turno:parar                  para (Stand) na sua vez
 //   turno:dobrar                 dobra a aposta, recebe 1 carta e para (regra extra)
+//   rodada:proxima               "Próxima rodada" no resultado: quando todos pedem, a próxima começa na hora
 //   mesa:reagir     { emoji }    reação rápida (um dos REACOES), no máximo 1 por segundo
 //
 // Servidor -> clientes da sala
@@ -90,6 +91,9 @@ export default function configurarSockets(io) {
 
     socket.on('turno:dobrar', tratar(() =>
       mesas.acao(socket.data.salaId, (mesa) => mesa.dobrar(usuario.id))));
+
+    socket.on('rodada:proxima', tratar(() =>
+      mesas.acao(socket.data.salaId, (mesa) => mesa.proximaRodada(usuario.id))));
 
     socket.on('mesa:reagir', tratar(({ emoji }) => {
       if (!socket.data.salaId) throw new ErroJogo('Entre em uma sala primeiro.');

@@ -48,21 +48,28 @@ Não é preciso `.env`: os valores padrão são os do XAMPP (`localhost:3306`, `
 
 **Área restrita:**
 
-- **Minhas salas** (`/salas`): criar sala, ver as salas que criou ou em que joga/jogou, entrar pelo código e sair.
+- **Minhas salas** (`/salas`): criar sala, ver as salas que criou ou em que joga/jogou, entrar pelo código e sair. Cada sala aparece como uma mesinha com quem está sentado nela agora.
 - **Mesa** (`/sala/[id]`): o jogo em tempo real numa mesa de cassino em meia-lua (feltro, trilho de couro, impressão dourada). Para sair da sala é preciso confirmar.
   - **Maximizar mesa:** a mesa ocupa a janela inteira, só com a mesa e as ações; `Esc` volta ao normal.
-  - **Fichas:** cada clique **soma** o valor (50 + 50 = 100). Há "Tudo", "Limpar", e clicar na pilha tira a última ficha. As fichas voam até o círculo de aposta do jogador; os outros veem a pilha depois do "Apostar".
+  - **Fichas:** cada clique **soma** o valor (50 + 50 = 100). Há "Limpar", clicar na pilha tira a última ficha, e **All In** (com confirmação no segundo clique) leva todas as fichas para a mesa e já confirma a aposta. As fichas voam até o círculo de aposta do jogador; os outros veem a pilha depois do "Apostar".
   - **Cartas:** saem do baralho (shoe) fixo na mesa, viradas para baixo, deslizam até o lugar e viram, na ordem real da distribuição. A carta oculta do dealer vira na revelação.
   - **Pagamento:** quem ganha recebe fichas vindas do dealer; as fichas de quem perde vão para a bandeja do dealer.
+  - **Dobrar** (regra extra): na primeira decisão, com saldo para cobrir, o jogador dobra a aposta, recebe 1 carta e para.
+  - **Jogadas com cores próprias:** Pedir carta em verde, Dobrar em azul e Parar em vermelho, ao lado do seu lugar.
+  - **Repetir aposta:** um clique (ou `R`) refaz a aposta da rodada anterior. Nos últimos 5s das apostas, a mesa avisa.
+  - **Painel com abas:** Placar (saldos da sala), Rodadas (últimas 8 rodadas encerradas) e Acontecimentos.
+  - **Reações:** 👏 😮 😂 😬 🔥 🍀 aparecem sobre o avatar para todos da mesa (no máximo 1 por segundo).
+  - **Sons** gerados no navegador (Web Audio, sem arquivos), com botão para ligar e desligar.
+  - **Atalhos de teclado:** `C` pede carta, `P` para, `D` dobra, `R` repete a aposta e `Enter` confirma a aposta.
   - Cada jogador tem um avatar com uma cor própria. As animações usam a Web Animations API (só `transform`/`opacity`) e respeitam `prefers-reduced-motion`.
 
 ### Como funciona uma rodada
 
 1. **Apostas:** a fase abre quando há um participante com a mesa aberta e saldo **maior que 10**. Ela dura 30s ou termina quando todos apostam. A aposta mínima é 10 e a máxima é o saldo.
-2. **Distribuição:** um **baralho novo** é criado na Deck of Cards API. Cada jogador recebe 2 cartas visíveis; o dealer recebe 1 visível e 1 oculta.
-3. **Turnos:** um jogador por vez, na ordem de entrada na sala. Cada um pode **pedir carta** ou **parar**, com 30s por decisão (se o tempo acabar, ele para). Quem passa de 21 **estoura** e perde na hora.
+2. **Distribuição:** um **baralho novo** é criado na Deck of Cards API (com tempo limite e até 3 tentativas, porque a API às vezes devolve uma página de erro). Cada jogador recebe 2 cartas visíveis; o dealer recebe 1 visível e 1 oculta.
+3. **Turnos:** um jogador por vez, na ordem de entrada na sala. Cada um pode **pedir carta** ou **parar** (ou **dobrar**, regra extra), com 30s por decisão (se o tempo acabar, ele para). Quem passa de 21 **estoura** e perde na hora.
 4. **Dealer:** revela a carta oculta, **pede com 16 ou menos** e **para com 17 ou mais**.
-5. **Pagamentos:** vitória paga **1:1** (50 → 100), empate devolve a aposta, **blackjack natural paga 3:2** (50 → 125) e dealer estourado faz quem não estourou vencer. Depois de 6s, começa a próxima rodada.
+5. **Pagamentos:** vitória paga **1:1** (50 → 100), empate devolve a aposta, **blackjack natural paga 3:2** (50 → 125) e dealer estourado faz quem não estourou vencer. O resultado aparece no meio da tela, com a mesa escurecida, mostrando quanto você ganhou ou perdeu e o saldo. A próxima rodada começa depois de 6s (4s quando há um só jogador), ou na hora, quando todos clicam em **Próxima rodada**.
 
 Todos começam a sala com **1000 fichas**. Quem entra com a rodada em andamento joga **a partir da próxima**.
 
@@ -111,6 +118,7 @@ Todas as rotas estão documentadas em `/docs`. As de Sala e Jogo exigem login.
 | POST | `/login/logout` | Encerra a sessão |
 | GET / POST | `/sala` | Minhas salas / criar sala (o criador entra com 1000 fichas) |
 | GET | `/sala/:id` | Detalhes, participantes e a minha participação |
+| GET | `/sala/:id/rodadas` | Últimas 8 rodadas encerradas (dealer e jogadores) |
 | GET | `/sala/:id/estado` | Estado da mesa (o mesmo do WebSocket) |
 | POST | `/sala/:id/entrar` | Entrar pelo código (`12` ou `#12`) |
 | POST | `/sala/:id/sair` | Sair da sala |
@@ -124,7 +132,9 @@ Todas as rotas estão documentadas em `/docs`. As de Sala e Jogo exigem login.
 | `sala:entrar { salaId }` | `mesa:estado`: estado completo da mesa |
 | `rodada:apostar { valor }` | `mesa:evento { texto }`: o que aconteceu |
 | `turno:pedir` / `turno:parar` | `mesa:historico`: últimos acontecimentos (ao entrar) |
-| | `erro { msg }`: ação inválida, só para quem a fez |
+| `turno:dobrar` (regra extra) | `mesa:reacao { usuarioId, emoji }`: reação de um jogador |
+| `rodada:proxima` ("Próxima rodada" no resultado) | |
+| `mesa:reagir { emoji }` | `erro { msg }`: ação inválida, só para quem a fez |
 
 O servidor é a única fonte da verdade: valida a vez, o saldo e as apostas, e **nunca envia a carta oculta do dealer** antes da revelação.
 
@@ -150,7 +160,7 @@ Ajustes no script fornecido:
 ## Testes
 
 ```powershell
-npm test                # 44 testes das regras do 21 (pontuação, dealer, pagamentos, apostas)
+npm test                # 50 testes das regras do 21 (pontuação, dealer, pagamentos, apostas, dobrar)
 npm run simular         # rodada completa com 3 jogadores pelo WebSocket + conferência no banco
 npm run simular:casos   # estouro, entrar/sair no meio, saldo baixo, reconexão na própria vez
 ```
