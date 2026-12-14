@@ -1,0 +1,49 @@
+/* Identidade FIPP21: verde de mesa de cassino sobre a base do SB Admin 2 */
+:root {
+  --mesa-escura: #0b3d2e;
+  --mesa: #136f4b;
+  --dourado: #e0b84f;        /* preenchimentos (botões, bordas), com texto escuro por cima */
+  --dourado-texto: #ffd970;  /* texto dourado sobre o verde: contraste >= 4.5:1 */
+}
+
+.text-dourado { color: var(--dourado-texto) !important; }
+.texto-suave { color: rgba(255, 255, 255, 0.82) !important; }
+
+.btn-dourado {
+  background-color: var(--dourado);
+  border-color: var(--dourado);
+  color: #2b2b2b;
+  font-weight: 700;
+}
+.btn-dourado:hover { background-color: #cfa63c; border-color: #cfa63c; color: #1b1b1b; }
+
+/* ---------- Ajustes da auditoria (Web Interface Guidelines) ---------- */
+h1, h2, h3, .h3, .h4, .h5 { text-wrap: balance; }
+
+/* toque: sem atraso de duplo toque em controles */
+button, a, .btn, input { touch-action: manipulation; }
+
+.numeros { font-variant-numeric: tabular-nums; }
+.min-w-0 { min-width: 0; }
+
+/* link para pular direto ao conteúdo (aparece ao navegar com Tab) */
+.pular-conteudo {
+  position: absolute;
+  left: 12px;
+  top: -48px;
+  z-index: 2000;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 700;
+  color: #1b1b1b;
+  background: var(--dourado);
+  transform: translateY(-60px);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pular-conteudo:focus { transform: translateY(60px); color: #1b1b1b; text-decoration: none; }
+
+/* foco visível em links e botões do tema */
+.btn:focus-visible, a:focus-visible { outline: 3px solid var(--dourado); outline-offset: 2px; }
+
+/* confirmação de ação destrutiva (BotaoConfirmar) */
+.botao-confirmando { background-color: #8b1e1e !important; border-color: #8b1e1e !important; color: #fff !important; }

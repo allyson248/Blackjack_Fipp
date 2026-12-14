@@ -2,6 +2,14 @@
 -- Wed Oct  1 17:06:02 2025
 -- Model: New Model    Version: 1.0
 -- MySQL Workbench Forward Engineering
+--
+-- Ajustado para importar direto no XAMPP (MariaDB) e no MySQL 8:
+--   * cria e seleciona o banco fipp21;
+--   * indices sem o modificador de visibilidade e collation utf8mb4_general_ci (recursos exclusivos do MySQL 8 removidos);
+--   * tb_turno.tur_status com 'Parou' e 'Empatou'.
+
+CREATE DATABASE IF NOT EXISTS `fipp21` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE `fipp21`;
 
 -- -----------------------------------------------------
 -- Table `tb_usuario`
@@ -14,7 +22,7 @@ CREATE TABLE IF NOT EXISTS `tb_usuario` (
   PRIMARY KEY (`usu_id`))
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
-COLLATE = utf8mb4_0900_ai_ci;
+COLLATE = utf8mb4_general_ci;
 
 
 -- -----------------------------------------------------
@@ -25,13 +33,13 @@ CREATE TABLE IF NOT EXISTS `tb_sala` (
   `sal_nome` VARCHAR(200) NULL DEFAULT NULL,
   `usu_id` INT NULL DEFAULT NULL,
   PRIMARY KEY (`sal_id`),
-  INDEX `fk_sala_usuario_idx` (`usu_id` ASC) VISIBLE,
+  INDEX `fk_sala_usuario_idx` (`usu_id` ASC),
   CONSTRAINT `fk_sala_usuario`
     FOREIGN KEY (`usu_id`)
     REFERENCES `tb_usuario` (`usu_id`))
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
-COLLATE = utf8mb4_0900_ai_ci;
+COLLATE = utf8mb4_general_ci;
 
 
 -- -----------------------------------------------------
@@ -46,8 +54,8 @@ CREATE TABLE IF NOT EXISTS `tb_participante` (
   `sal_id` INT NULL DEFAULT NULL,
   `usu_id` INT NULL DEFAULT NULL,
   PRIMARY KEY (`par_id`),
-  INDEX `fk_participante_usuario` (`usu_id` ASC) VISIBLE,
-  INDEX `fk_participante_sala` (`sal_id` ASC) VISIBLE,
+  INDEX `fk_participante_usuario` (`usu_id` ASC),
+  INDEX `fk_participante_sala` (`sal_id` ASC),
   CONSTRAINT `fk_participante_sala`
     FOREIGN KEY (`sal_id`)
     REFERENCES `tb_sala` (`sal_id`),
@@ -56,7 +64,7 @@ CREATE TABLE IF NOT EXISTS `tb_participante` (
     REFERENCES `tb_usuario` (`usu_id`))
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
-COLLATE = utf8mb4_0900_ai_ci;
+COLLATE = utf8mb4_general_ci;
 
 
 -- -----------------------------------------------------
@@ -69,7 +77,7 @@ CREATE TABLE IF NOT EXISTS `tb_rodada` (
   `rod_dtfim` DATETIME NULL,
   `sal_id` INT NULL DEFAULT NULL,
   PRIMARY KEY (`rod_id`),
-  INDEX `fk_rodada_sala_idx` (`sal_id` ASC) VISIBLE,
+  INDEX `fk_rodada_sala_idx` (`sal_id` ASC),
   CONSTRAINT `fk_rodada_sala`
     FOREIGN KEY (`sal_id`)
     REFERENCES `tb_sala` (`sal_id`)
@@ -77,7 +85,7 @@ CREATE TABLE IF NOT EXISTS `tb_rodada` (
     ON UPDATE NO ACTION)
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
-COLLATE = utf8mb4_0900_ai_ci;
+COLLATE = utf8mb4_general_ci;
 
 
 
@@ -88,8 +96,8 @@ CREATE TABLE IF NOT EXISTS `tb_aposta` (
   `par_id` INT NULL,
   `rod_id` INT NULL,
   PRIMARY KEY (`apo_id`),
-  INDEX `fk_aposta_participante_idx` (`par_id` ASC) VISIBLE,
-  INDEX `fk_aposta_rodada_idx` (`rod_id` ASC) VISIBLE,
+  INDEX `fk_aposta_participante_idx` (`par_id` ASC),
+  INDEX `fk_aposta_rodada_idx` (`rod_id` ASC),
   CONSTRAINT `fk_aposta_participante`
     FOREIGN KEY (`par_id`)
     REFERENCES `tb_participante` (`par_id`)
@@ -108,12 +116,12 @@ ENGINE = InnoDB;
 CREATE TABLE IF NOT EXISTS `tb_turno` (
   `tur_id` INT NOT NULL AUTO_INCREMENT,
   `tur_somacartas` INT NULL,
-  `tur_status` ENUM("Jogando", "Estourou", "Ganhou", "Perdeu") NULL,
+  `tur_status` ENUM('Jogando', 'Parou', 'Estourou', 'Ganhou', 'Perdeu', 'Empatou') NULL, -- 'Parou' e 'Empatou' adicionados (ver README)
   `par_id` INT NULL,
   `rod_id` INT NULL,
   PRIMARY KEY (`tur_id`),
-  INDEX `fk_turno_participante_idx` (`par_id` ASC) VISIBLE,
-  INDEX `fk_turno_rodada_idx` (`rod_id` ASC) VISIBLE,
+  INDEX `fk_turno_participante_idx` (`par_id` ASC),
+  INDEX `fk_turno_rodada_idx` (`rod_id` ASC),
   CONSTRAINT `fk_turno_participante`
     FOREIGN KEY (`par_id`)
     REFERENCES `tb_participante` (`par_id`)
@@ -139,8 +147,8 @@ CREATE TABLE IF NOT EXISTS `tb_carta` (
   `car_naipe` VARCHAR(20) NULL DEFAULT NULL,
   `par_id` INT NULL DEFAULT NULL,
   `rod_id` INT NULL DEFAULT NULL,
-  INDEX `fk_carta_participante_idx` (`par_id` ASC) VISIBLE,
-  INDEX `fk_carta_rodada_idx` (`rod_id` ASC) VISIBLE,
+  INDEX `fk_carta_participante_idx` (`par_id` ASC),
+  INDEX `fk_carta_rodada_idx` (`rod_id` ASC),
   PRIMARY KEY (`car_id`),
   CONSTRAINT `fk_carta_rodada`
     FOREIGN KEY (`rod_id`)
@@ -150,5 +158,5 @@ CREATE TABLE IF NOT EXISTS `tb_carta` (
     REFERENCES `tb_participante` (`par_id`))
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
-COLLATE = utf8mb4_0900_ai_ci;
+COLLATE = utf8mb4_general_ci;
 

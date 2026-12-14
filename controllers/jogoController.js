@@ -1,5 +1,6 @@
 import BaralhoRepository from '../repositories/baralhoRepository.js';
-import TurnoEntity from '../entities/turnoEntity.js';
+import CartaEntity, { pontosDoValorApi } from '../entities/cartaEntity.js';
+import MaoEntity from '../entities/maoEntity.js';
 
 export default class JogoController {
   #repoBaralho;
@@ -37,8 +38,9 @@ export default class JogoController {
       if (!Array.isArray(cartas) || !cartas.every((carta) => typeof carta === 'string')) {
         return res.status(400).json({ msg: 'Envie cartas como uma lista de valores, por exemplo ["ACE", "KING"].' });
       }
-      const turno = new TurnoEntity(cartas);
-      return res.status(200).json(turno);
+      if (cartas.length === 0) return res.status(400).json({ msg: 'Informe ao menos uma carta.' });
+      const mao = new MaoEntity(cartas.map((valor) => new CartaEntity(0, null, null, null, 'S', pontosDoValorApi(valor), null)));
+      return res.status(200).json({ pontuacao: mao.pontuacao, estourou: mao.estourou, blackjackNatural: mao.blackjackNatural });
     } catch (erro) {
       return res.status(400).json({ msg: erro.message });
     }

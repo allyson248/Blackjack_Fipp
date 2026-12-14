@@ -1,0 +1,588 @@
+/* ==========================================================================
+   Mesa de Blackjack: cassino clássico visto de cima.
+   O elemento marcante é a própria mesa (meia-lua, feltro, trilho de couro, impressão dourada).
+   Animações: Web Animations API (voo.js) + transições CSS, só transform/opacity,
+   ease-out forte, e tudo reduzido com prefers-reduced-motion.
+   ========================================================================== */
+:root {
+  --feltro: #0f5a3c;
+  --feltro-sombra: #083626;
+  --couro: #3a2216;
+  --latao: #d9b45a;
+  --latao-texto: #ffd970;  /* texto dourado sobre o feltro: contraste >= 4.5:1 */
+  --marfim: #f3ecdc;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --carta-largura: 68px;
+}
+
+/* ---------- Estrutura da página da mesa ---------- */
+.mesa-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 20px;
+  align-items: start;
+}
+.mesa-principal { min-width: 0; }
+.mesa-barra { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.mesa-barra-botoes { margin-left: auto; display: flex; gap: 8px; }
+
+/* ---------- A mesa ---------- */
+.mesa {
+  position: relative;
+  min-height: 620px;
+  padding: 18px 28px 70px;
+  color: #fff;
+  border: 18px solid transparent;
+  border-radius: 48px 48px 50% 50% / 48px 48px 30% 30%;
+  background:
+    radial-gradient(ellipse at 50% 26%, #146b47 0%, var(--feltro) 46%, var(--feltro-sombra) 100%) padding-box,
+    linear-gradient(160deg, #5d3a26 0%, var(--couro) 45%, #22130b 100%) border-box;
+  box-shadow:
+    inset 0 0 0 2px rgba(217, 180, 90, 0.55),
+    inset 0 22px 70px rgba(0, 0, 0, 0.38),
+    0 22px 40px rgba(0, 0, 0, 0.28);
+}
+/* textura sutil do feltro */
+.mesa::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 4px 4px;
+  pointer-events: none;
+}
+.mesa { display: flex; flex-direction: column; }
+.mesa > * { position: relative; }
+.mesa-carregando { display: flex; align-items: center; justify-content: center; }
+
+.mesa-aviso {
+  position: absolute;
+  top: 70px;
+  left: 14px;
+  z-index: 2;
+  font-size: 0.8rem;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Topo: bandeja do dealer e baralho (shoe) ---------- */
+.mesa-topo { position: relative; height: 78px; }
+
+.bandeja-dealer {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 8px 14px 12px;
+  border-radius: 0 0 14px 14px;
+  background: linear-gradient(#2a1810, #170d07);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.6), 0 2px 0 rgba(217, 180, 90, 0.35);
+}
+/* colunas de fichas empilhadas (só decoração; é para onde vão as fichas de quem perde) */
+.bandeja-dealer-coluna .ficha {
+  box-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.45), 0 4px 0 var(--cor),
+    0 6px 0 rgba(0, 0, 0, 0.45), 0 8px 0 var(--cor),
+    0 10px 0 rgba(0, 0, 0, 0.45);
+}
+
+.shoe {
+  position: absolute;
+  top: -4px;
+  right: 6px;
+  width: 132px;
+  height: 76px;
+  border-radius: 10px 10px 20px 20px;
+  background: linear-gradient(170deg, #5d3a26, #2a1810);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08), 0 8px 14px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(217, 180, 90, 0.4);
+}
+.shoe-carta {
+  position: absolute;
+  width: 62px;
+  aspect-ratio: 226 / 314;
+  top: -38px;
+  left: 34px;
+  border-radius: 4px;
+  background: #b9b9b9 url("https://deckofcardsapi.com/static/img/back.png") center / cover;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+  transform: rotate(-10deg);
+}
+.shoe-carta:nth-child(2) { top: -34px; left: 39px; }
+.shoe-carta:nth-child(3) { top: -30px; left: 44px; }
+/* boca do shoe: as cartas saem por aqui */
+.shoe::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  height: 6px;
+  border-radius: 3px;
+  background: #120a06;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.8);
+}
+
+/* ---------- Dealer ---------- */
+.area-dealer { text-align: center; }
+.mao-dealer { --carta-largura: 76px; }
+.dealer-identidade {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.dealer-nome { font-weight: 700; color: var(--latao-texto); }
+
+/* ---------- Impressão do feltro ---------- */
+.impressao-feltro { width: 100%; max-width: 520px; margin: 0 auto; text-align: center; }
+.impressao-feltro svg { display: block; width: 100%; height: auto; }
+.impressao-titulo {
+  font-family: var(--fonte-mesa), Georgia, serif;
+  font-size: 31px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  fill: var(--latao-texto);
+}
+.impressao-linha { fill: none; stroke: rgba(217, 180, 90, 0.55); stroke-width: 1.5; }
+.impressao-regra {
+  margin: -8px 0 0;
+  font-family: var(--fonte-mesa), Georgia, serif;
+  font-style: italic;
+  font-size: 0.98rem;
+  color: var(--latao-texto);
+}
+
+/* ---------- Placa da fase ---------- */
+.placa-fase {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: max-content;
+  max-width: 92%;
+  margin: 12px auto 10px;
+  padding: 6px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 180, 90, 0.6);
+  background: rgba(8, 54, 38, 0.72);
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+.placa-tempo { color: var(--latao-texto); }
+.placa-progresso {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--latao);
+  transform-origin: left center;
+  transition: transform 250ms linear;
+}
+.placa-urgente { border-color: #e8735f; }
+.placa-urgente .placa-tempo { color: #ffb3a8; }
+
+/* ---------- Lugares (em arco) ---------- */
+.assentos {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 18px;
+  margin-top: auto;      /* lugares perto da borda curva, de frente para o dealer */
+  padding-top: 40px;
+}
+.assento {
+  width: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transform: translateY(var(--arco-y, 0)) rotate(var(--arco-r, 0));
+  transition: opacity 200ms ease;
+}
+.assento-saiu { opacity: 0.55; }
+
+.assento-cartas {
+  min-height: calc(var(--carta-largura) * 1.39 + 30px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.assento-placar { display: flex; align-items: center; gap: 6px; }
+
+.circulo-aposta {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: inherit;
+  cursor: default;
+  border: 2px solid rgba(217, 180, 90, 0.7);
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.2) 0 62%, transparent 63%);
+  box-shadow: inset 0 0 0 5px rgba(8, 54, 38, 0.6), inset 0 0 0 6px rgba(217, 180, 90, 0.35);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.circulo-aposta:disabled { opacity: 1; }
+.circulo-removivel { cursor: pointer; }
+.assento-vez .circulo-aposta {
+  border-color: var(--latao-texto);
+  box-shadow: inset 0 0 0 5px rgba(8, 54, 38, 0.6), inset 0 0 0 6px rgba(217, 180, 90, 0.5), 0 0 0 5px rgba(255, 217, 112, 0.22);
+}
+
+.aposta-total {
+  min-height: 1.3em;
+  font-family: var(--fonte-mesa), Georgia, serif;
+  font-weight: 700;
+  color: var(--latao-texto);
+}
+.aposta-vazia { font-family: inherit; font-weight: 400; font-size: 0.8rem; color: rgba(255, 255, 255, 0.82); }
+
+.assento-jogador { display: flex; align-items: center; gap: 8px; max-width: 100%; margin-top: 2px; }
+.assento-identidade { display: flex; flex-direction: column; min-width: 0; text-align: left; line-height: 1.2; }
+.assento-nome { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.assento-eu .assento-nome { color: var(--latao-texto); }
+.assento-saldo { font-size: 0.78rem; color: rgba(255, 255, 255, 0.82); }
+
+.assistindo { margin: 0; font-size: 0.85rem; font-weight: 600; color: #5b4a3e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mesa-imersiva .assistindo { color: rgba(255, 255, 255, 0.82); }
+
+/* ---------- Avatar ---------- */
+.avatar {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--cor-avatar);
+  box-shadow: 0 0 0 2px var(--latao), 0 3px 8px rgba(0, 0, 0, 0.35);
+  transition: box-shadow 200ms ease;
+}
+.avatar svg { width: 32px; height: 32px; fill: rgba(243, 236, 220, 0.92); }
+.avatar-gravata { fill: var(--latao); }
+.avatar-destaque { box-shadow: 0 0 0 3px var(--latao-texto), 0 0 0 7px rgba(255, 217, 112, 0.25); }
+
+/* ---------- Cartas ---------- */
+.mao { display: flex; justify-content: center; min-height: calc(var(--carta-largura) * 1.39); }
+.carta { width: var(--carta-largura); aspect-ratio: 226 / 314; perspective: 800px; }
+.carta + .carta { margin-left: calc(var(--carta-largura) * -0.45); }
+.carta-interior {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 450ms var(--ease-in-out);
+}
+.carta-oculta .carta-interior { transform: rotateY(180deg); }
+.carta-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  backface-visibility: hidden;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  user-select: none;
+}
+.carta-verso { transform: rotateY(180deg); }
+
+.pontos {
+  display: inline-block;
+  min-width: 36px;
+  padding: 0 10px;
+  border-radius: 14px;
+  text-align: center;
+  font-family: var(--fonte-mesa), Georgia, serif;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.38);
+  font-variant-numeric: tabular-nums;
+}
+.pontos-estouro { background: #a3241b; }
+
+/* ---------- Selos de status ---------- */
+.selo {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.3);
+}
+.selo-jogando { background: rgba(255, 255, 255, 0.12); }
+.selo-parou { border-color: var(--latao); color: var(--latao-texto); }
+.selo-estourou { background: #a3241b; border-color: #a3241b; }
+.selo-ganhou { background: #1e7a46; border-color: #7dffb0; }
+.selo-perdeu { background: rgba(0, 0, 0, 0.4); }
+.selo-empate { border-color: #fff3c4; color: #fff3c4; }
+.selo-blackjack { background: var(--latao); border-color: var(--latao); color: #1b1206; }
+
+.resultado {
+  font-weight: 800;
+  animation: resultado-entra 240ms var(--ease-out) both;
+}
+.resultado-ganho { color: #7dffb0; }
+.resultado-perda { color: #ffb3a8; }
+.resultado-empate { color: #fff3c4; }
+@keyframes resultado-entra {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Fichas de cassino (cor = valor) ---------- */
+.ficha {
+  --tam: 46px;
+  --cor: #b3261e;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tam);
+  height: var(--tam);
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--marfim) 0deg 12deg, var(--cor) 12deg 45deg);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4), inset 0 0 0 2px rgba(0, 0, 0, 0.2);
+}
+.ficha::before {
+  content: "";
+  position: absolute;
+  inset: 17%;
+  border-radius: 50%;
+  background: var(--cor);
+  box-shadow: inset 0 0 0 2px rgba(243, 236, 220, 0.85);
+}
+.ficha-valor {
+  position: relative;
+  font-family: var(--fonte-mesa), Georgia, serif;
+  font-weight: 700;
+  font-size: calc(var(--tam) * 0.3);
+  line-height: 1;
+  color: var(--marfim);
+}
+.ficha-v1 { --cor: #6f6f6f; }
+.ficha-v5 { --cor: #c0601a; }
+.ficha-v10 { --cor: #b3261e; }
+.ficha-v25 { --cor: #2e7d32; }
+.ficha-v50 { --cor: #1f5fa8; }
+.ficha-v100 { --cor: #1c1c1c; }
+.ficha-v250 { --cor: #6a2c91; }
+
+/* pilha no círculo de aposta */
+.pilha { position: relative; display: block; width: 46px; height: 46px; }
+.pilha .ficha {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--i) * 5px);
+  /* borda escura embaixo de cada ficha: dá para contar a pilha */
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.55), 0 3px 0 var(--cor), 0 4px 0 rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(0, 0, 0, 0.2);
+}
+.pilha-pendente { opacity: 0.6; }
+
+/* clones que voam pela tela (criados em voo.js) */
+.ficha-voando { position: fixed; z-index: 3000; pointer-events: none; --tam: 40px; transform: translate(-50%, -50%); }
+
+/* ---------- Painel de ações (continuação do trilho de couro) ---------- */
+.painel-acoes {
+  margin-top: 14px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  color: var(--marfim);
+  background: linear-gradient(180deg, #3d2417, #24140c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+.painel-aviso { text-align: center; }
+
+/* informações à esquerda, fichas no centro, botões à direita */
+.bandeja {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+.bandeja-fichas { display: flex; gap: 10px; justify-content: center; }
+.botao-ficha {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  transition: transform 160ms var(--ease-out), opacity 160ms ease;
+}
+.botao-ficha .ficha { --tam: 54px; }
+.botao-ficha:disabled { opacity: 0.35; cursor: not-allowed; }
+.botao-ficha:active:not(:disabled) { transform: scale(0.95); }
+@media (hover: hover) and (pointer: fine) {
+  .botao-ficha:hover:not(:disabled) { transform: translateY(-3px); }
+}
+
+.bandeja-total { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.bandeja-rotulo { font-size: 0.8rem; color: rgba(243, 236, 220, 0.82); }
+.bandeja-valor {
+  font-family: var(--fonte-mesa), Georgia, serif;
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--latao-texto);
+}
+.bandeja-dica { font-size: 0.72rem; color: rgba(243, 236, 220, 0.72); }
+.bandeja-acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+.painel-vez { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.painel-vez-texto strong { font-family: var(--fonte-mesa), Georgia, serif; font-size: 1.35rem; color: var(--latao-texto); }
+
+/* ---------- Botões da mesa ---------- */
+.botao-mesa {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-weight: 700;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease;
+}
+.botao-mesa:disabled { opacity: 0.45; cursor: not-allowed; }
+.botao-mesa:active:not(:disabled) { transform: scale(0.97); }
+.botao-principal { color: #1b1206; border-color: #a77d2a; background: linear-gradient(#ecc96f, #c99b3c); }
+.botao-principal:hover:not(:disabled) { background: linear-gradient(#f4d684, #d4a647); }
+/* All In: vermelho de ficha de cassino com aro marfim, para não ser confundido com "Apostar" */
+.botao-all-in { color: #fff; font-weight: 800; border-color: #f3ecdc; background: linear-gradient(#d23a2f, #8f1d16); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
+.botao-all-in:hover:not(:disabled) { background: linear-gradient(#e04a3e, #a3241b); }
+.botao-all-in.botao-confirmando { background: var(--marfim) !important; color: #8f1d16 !important; border-color: #d23a2f !important; }
+.botao-secundario { color: var(--marfim); border-color: rgba(217, 180, 90, 0.55); background-color: rgba(255, 255, 255, 0.06); }
+.botao-secundario:hover:not(:disabled) { background-color: rgba(255, 255, 255, 0.13); border-color: var(--latao); }
+.botao-grande { padding: 12px 26px; font-size: 1.05rem; }
+.botao-pequeno { padding: 5px 12px; font-size: 0.85rem; }
+/* fora da mesa (fundo claro da página) os botões secundários ficam escuros */
+.mesa-area:not(.mesa-imersiva) .mesa-barra .botao-secundario { color: var(--couro); background-color: #fff; border-color: #c9a24a; }
+.mesa-area:not(.mesa-imersiva) .mesa-barra .botao-secundario:hover { background-color: #fbf6ea; }
+.botao-mesa:focus-visible, .botao-ficha:focus-visible, .circulo-removivel:focus-visible {
+  outline: 3px solid var(--latao-texto);
+  outline-offset: 2px;
+}
+
+/* ---------- Painel lateral: sala e histórico ---------- */
+.mesa-lateral {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+.lateral-titulo { margin: 0 0 8px; font-size: 0.95rem; font-weight: 800; color: var(--couro); }
+.lateral-lista { list-style: none; margin: 0 0 14px; padding: 0; }
+.lateral-lista li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 0.88rem;
+  color: #333;
+  border-bottom: 1px solid #eee;
+}
+.lateral-lista .evento { justify-content: flex-start; }
+.evento-hora { flex-shrink: 0; color: #6b6b6b; }
+.historico { max-height: 340px; overflow-y: auto; }
+.ponto-status { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #c4c4c4; }
+.ponto-online { background: #1cc88a; }
+
+/* ---------- Modo imersivo: a mesa ocupa a janela ---------- */
+body.com-mesa-imersiva { overflow: hidden; }
+.mesa-imersiva {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  display: block;
+  padding: 12px 24px 18px;
+  overflow-y: auto;
+  background: radial-gradient(ellipse at 50% 0%, #2c1b11 0%, #120a06 72%);
+}
+.mesa-imersiva .mesa-principal {
+  /* a mesa cresce até caber na altura da janela, mantendo a proporção */
+  width: min(100%, calc((100vh - 190px) * 1.85));
+  margin: 0 auto;
+  --carta-largura: clamp(68px, 4.6vw, 104px);
+}
+.mesa-imersiva .mao-dealer { --carta-largura: clamp(76px, 5.2vw, 116px); }
+.mesa-imersiva .mesa { min-height: calc(100vh - 200px); }
+.mesa-imersiva .assento { width: clamp(150px, 11vw, 210px); }
+.mesa-imersiva .circulo-aposta { width: 88px; height: 88px; }
+.mesa-imersiva .impressao-feltro { max-width: 680px; }
+/* na mesa cheia, tudo cresce junto com a mesa */
+.mesa-imersiva .avatar { width: 52px; height: 52px; }
+.mesa-imersiva .avatar svg { width: 42px; height: 42px; }
+.mesa-imersiva .assento-nome, .mesa-imersiva .dealer-nome { font-size: 1.08rem; }
+.mesa-imersiva .assento-saldo { font-size: 0.88rem; }
+.mesa-imersiva .pilha { width: 56px; height: 56px; }
+.mesa-imersiva .pilha .ficha { --tam: 56px; }
+.mesa-imersiva .aposta-total { font-size: 1.15rem; }
+.mesa-imersiva .pontos { font-size: 1.1rem; }
+.mesa-imersiva .placa-fase { font-size: 1.05rem; padding: 8px 22px; }
+.mesa-imersiva .impressao-regra { font-size: 1.15rem; }
+.mesa-titulo { font-family: var(--fonte-mesa), Georgia, serif; font-size: 1.2rem; font-weight: 700; color: var(--latao-texto); }
+.mesa-gaveta {
+  position: fixed;
+  top: 60px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1100;
+  width: 300px;
+  overflow-y: auto;
+  padding: 14px 16px;
+  border-radius: 14px;
+  color: var(--marfim);
+  background: #1d120b;
+  border: 1px solid rgba(217, 180, 90, 0.4);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  animation: gaveta-entra 220ms var(--ease-out);
+}
+.mesa-gaveta .lateral-titulo { color: var(--latao-texto); }
+.mesa-gaveta .lateral-lista li { color: inherit; border-bottom-color: rgba(255, 255, 255, 0.08); }
+.mesa-gaveta .evento-hora { color: rgba(243, 236, 220, 0.6); }
+@keyframes gaveta-entra {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Telas menores ---------- */
+@media (max-width: 1199px) {
+  .mesa-area { grid-template-columns: 1fr; }
+}
+@media (max-width: 767px) {
+  :root { --carta-largura: 52px; }
+  .mao-dealer { --carta-largura: 58px; }
+  .mesa {
+    min-height: 0;
+    padding: 14px 10px 44px;
+    border-width: 10px;
+    border-radius: 28px 28px 40% 40% / 28px 28px 16% 16%;
+  }
+  .assento { width: 128px; transform: none; }
+  .assentos { gap: 10px; margin-top: 24px; }
+  .shoe { transform: scale(0.8); transform-origin: top right; }
+  .bandeja-dealer { display: none; }
+  .bandeja { flex-direction: column; }
+  .botao-ficha .ficha { --tam: 46px; }
+  .impressao-titulo { font-size: 36px; }
+}
+
+/* ---------- Menos movimento ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .carta-interior { transition: none; }
+  .resultado, .mesa-gaveta { animation: none; }
+  .botao-ficha:hover:not(:disabled), .botao-ficha:active:not(:disabled),
+  .botao-mesa:active:not(:disabled) { transform: none; }
+  .placa-progresso { transition: none; }
+}

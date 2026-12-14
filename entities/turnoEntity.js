@@ -1,36 +1,40 @@
-import CartaEntity from './cartaEntity.js';
+import Entity from './entity.js';
 
-export default class TurnoEntity {
-  #cartas;
-  #pontuacao;
+// tb_turno: a mão de um participante na rodada (soma das cartas e status).
+// participanteId = null representa o turno do dealer.
+export default class TurnoEntity extends Entity {
+  #id;
+  #somaCartas;
+  #status;
+  #participanteId;
+  #rodadaId;
 
-  constructor(cartas) {
-    if (!Array.isArray(cartas) || cartas.length === 0) {
-      throw new Error('Informe ao menos uma carta.');
-    }
-    this.#cartas = cartas.map((carta) => carta instanceof CartaEntity ? carta : new CartaEntity({ value: carta }));
-    this.#pontuacao = this.calcularPontuacao();
+  get id() { return this.#id; }
+  set id(value) { this.#id = value; }
+
+  get somaCartas() { return this.#somaCartas; }
+  set somaCartas(value) { this.#somaCartas = value; }
+
+  // Jogando | Parou | Estourou | Ganhou | Perdeu | Empatou
+  get status() { return this.#status; }
+  set status(value) { this.#status = value; }
+
+  get participanteId() { return this.#participanteId; }
+  set participanteId(value) { this.#participanteId = value; }
+
+  get rodadaId() { return this.#rodadaId; }
+  set rodadaId(value) { this.#rodadaId = value; }
+
+  constructor(id, somaCartas, status, participanteId, rodadaId) {
+    super();
+    this.#id = id;
+    this.#somaCartas = somaCartas;
+    this.#status = status;
+    this.#participanteId = participanteId;
+    this.#rodadaId = rodadaId;
   }
 
-  get cartas() { return this.#cartas; }
-  get pontuacao() { return this.#pontuacao; }
-  get estourou() { return this.#pontuacao > 21; }
-
-  calcularPontuacao() {
-    let total = 0;
-    let ases = 0;
-    for (const carta of this.#cartas) {
-      total += carta.valorPontuacao;
-      if (carta.valor === 'ACE') ases += 1;
-    }
-    while (total > 21 && ases > 0) {
-      total -= 10;
-      ases -= 1;
-    }
-    return total;
-  }
-
-  toJSON() {
-    return { cartas: this.#cartas, pontuacao: this.#pontuacao, estourou: this.estourou };
+  static toMap(row) {
+    return new TurnoEntity(row['tur_id'], row['tur_somacartas'], row['tur_status'], row['par_id'], row['rod_id']);
   }
 }

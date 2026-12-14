@@ -1,28 +1,52 @@
 import jwt from 'jsonwebtoken';
+import UsuarioRepository from '../repositories/usuarioRepository.js';
+
+export const NOME_COOKIE = 'token-fipp21';
+const DURACAO_HORAS = 8;
+
+// Segredo padrão para rodar sem .env (ex.: computador da apresentação). Em produção, defina JWT_SECRET.
+function segredo() {
+  return process.env.JWT_SECRET || 'fipp21-segredo-local';
+}
 
 export default class AutenticacaoMiddleware {
-  #segredo;
-
-  constructor() {
-    this.#segredo = process.env.JWT_SECRET;
-  }
-
   gerarJWT(id, nome, email) {
-    if (!this.#segredo || this.#segredo === 'troque-por-uma-chave-local') {
-      throw new Error('Configure JWT_SECRET no arquivo .env antes de gerar tokens.');
-    }
-    return jwt.sign({ id, nome, email }, this.#segredo, { expiresIn: '8h' });
+    return jwt.sign({ id, nome, email }, segredo(), { expiresIn: `${DURACAO_HORAS}h` });
   }
 
-  validar(req, res, next) {
-    const token = req.cookies?.['token-fipp21'];
-    if (!token) return res.status(401).json({ msg: 'Token inexistente.' });
+  gravarCookie(res, token) {
+    res.cookie(NOME_COOKIE, token, { httpOnly: true, sameSite: 'lax', maxAge: DURACAO_HORAS * 60 * 60 * 1000 });
+  }
+
+  limparCookie(res) {
+    res.clearCookie(NOME_COOKIE, { httpOnly: true, sameSite: 'lax' });
+  }
+
+  // Retorna o usuário do banco a partir do token, ou null se o token for inválido/expirado.
+  // Também será usado na autenticação do WebSocket.
+  async obterUsuarioPorToken(token) {
+    if (!token) return null;
+    try {
+      const payload = jwt.verify(token, segredo());
+      return await new UsuarioRepository().obterPorId(payload.id);
+    } catch {
+      return null;
+    }
+  }
+
+  // Arrow function: pode ser passada direto para o router (auth.validar) sem perder o "this".
+  validar = async (req, res, next) => {
+    const token = req.cookies?.[NOME_COOKIE];
+    if (!token) return res.status(401).json({ msg: 'Token inexistente!' });
 
     try {
-      req.usuario = jwt.verify(token, this.#segredo);
+      const usuario = await this.obterUsuarioPorToken(token);
+      if (!usuario) return res.status(401).json({ msg: 'Sessão inválida ou expirada. Faça login novamente.' });
+      req.usuario = usuario;
       return next();
-    } catch {
-      return res.status(401).json({ msg: 'Token inválido ou expirado.' });
+    } catch (ex) {
+      console.log(ex);
+      return res.status(500).json({ msg: 'Erro interno no servidor!' });
     }
-  }
+  };
 }
