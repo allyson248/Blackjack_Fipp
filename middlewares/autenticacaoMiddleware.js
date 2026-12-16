@@ -3,7 +3,16 @@ import UsuarioRepository from '../repositories/usuarioRepository.js';
 
 export const NOME_COOKIE = 'token-fipp21';
 const DURACAO_HORAS = 8;
+function opcoesCookie() {
+  const producao = process.env.NODE_ENV === 'production';
 
+  return {
+    httpOnly: true,
+    sameSite: producao ? 'none' : 'lax',
+    secure: producao,
+    partitioned: producao
+  };
+}
 // Segredo padrão para rodar sem .env (ex.: computador da apresentação). Em produção, defina JWT_SECRET.
 function segredo() {
   return process.env.JWT_SECRET || 'fipp21-segredo-local';
@@ -15,12 +24,15 @@ export default class AutenticacaoMiddleware {
   }
 
   gravarCookie(res, token) {
-    res.cookie(NOME_COOKIE, token, { httpOnly: true, sameSite: 'lax', maxAge: DURACAO_HORAS * 60 * 60 * 1000 });
-  }
+  res.cookie(NOME_COOKIE, token, {
+    ...opcoesCookie(),
+    maxAge: DURACAO_HORAS * 60 * 60 * 1000
+  });
+}
 
   limparCookie(res) {
-    res.clearCookie(NOME_COOKIE, { httpOnly: true, sameSite: 'lax' });
-  }
+  res.clearCookie(NOME_COOKIE, opcoesCookie());
+}
 
   // Retorna o usuário do banco a partir do token, ou null se o token for inválido/expirado.
   // Também será usado na autenticação do WebSocket.

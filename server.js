@@ -20,15 +20,16 @@ const app = express();
 const server = createServer(app);
 // Aceita o frontend (porta CLIENT_PORT, padrão 3000) aberto por qualquer endereço: localhost ou o IP da máquina na rede.
 // Assim outros computadores da mesma rede jogam acessando http://<ip-do-servidor>:3000.
-const portaCliente = process.env.CLIENT_PORT ?? '3000';
+const origensPermitidas = (process.env.CORS_ORIGINS ?? '')
+  .split(',')
+  .map(origem => origem.trim())
+  .filter(Boolean);
+
 const corsCliente = {
   origin: (origem, callback) => {
     if (!origem) return callback(null, true);
-    try {
-      return callback(null, new URL(origem).port === portaCliente);
-    } catch {
-      return callback(null, false);
-    }
+
+    return callback(null, origensPermitidas.includes(origem));
   },
   credentials: true
 };
